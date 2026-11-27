@@ -1,0 +1,7 @@
+.section .rodata.fl_sf2,"a",%progbits
+.balign 16
+.global fl_sf2_start
+fl_sf2_start:
+.incbin "@FL_SOUNDFONT_ZLIB@"
+.global fl_sf2_end
+fl_sf2_end:

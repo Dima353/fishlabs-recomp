@@ -1,0 +1,281 @@
+name: Build
+
+# One workflow for the three games on every platform. The games are translated from their JARs at
+# build time (tools/j2cpp), so a plain run (push, pull request) builds the engine preview only: the
+# `deep` target showing models from a JAR given at run time, and no game code at all.
+#
+# The full games: run this workflow by hand ("Run workflow", games: true). The JARs then come from
+# the secret FL_JARS_URL (a zip with your own JARs, any names: tools/find_jars.py sorts them by
+# manifest), fetched with the optional secret FL_JARS_TOKEN. The builds then hold translated game
+# code, so they are uploaded as artifacts only in a private repository (1 day); in a public one the
+# run only checks that everything builds. docs/build/ci.md explains the setup.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      games:
+        description: Build the games from the JARs in the FL_JARS_URL secret (artifacts only in a private repository)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  GAMES: ${{ github.event_name == 'workflow_dispatch' && inputs.games && 'true' || 'false' }}
+  # Artifacts with game code only where nobody else can download them.
+  UPLOAD: ${{ (github.event_name != 'workflow_dispatch' || !inputs.games || github.event.repository.private) && 'true' || 'false' }}
+
+jobs:
+  soundfont:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg wget
+      - name: Download GeneralUser GS 2.0.3
+        run: |
+          wget -q -O GeneralUser-GS.sf2 https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/97049183643d5fc5a9322a69c5b09efb667c6c3a/GeneralUser-GS.sf2
+          echo "9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe  GeneralUser-GS.sf2" | sha256sum -c
+      # The note list is committed (cpp/dist/soundfont/used-notes.json): no game files are needed.
+      - name: Build the subset
+        run: python3 tools/build_soundfont.py --used cpp/dist/soundfont/used-notes.json --source GeneralUser-GS.sf2 --ffmpeg "$(command -v ffmpeg)" --output out/fishlabs.sf2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: soundfont
+          path: out/fishlabs.sf2.zlib
+          retention-days: 1
+
+  windows:
+    needs: soundfont
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: soundfont
+          path: cpp/assets/soundfont
+      - name: Fetch the JARs
+        if: env.GAMES == 'true'
+        shell: bash
+        env:
+          FL_JARS_URL: ${{ secrets.FL_JARS_URL }}
+          FL_JARS_TOKEN: ${{ secrets.FL_JARS_TOKEN }}
+        run: python tools/ci_fetch_jars.py "$RUNNER_TEMP/jars"
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Build
+        shell: bash
+        working-directory: cpp
+        run: |
+          args=()
+          for g in DEEP GOF1 GOF2; do v="FL_JAR_$g"; [ -z "${!v:-}" ] || args+=("-D$v=${!v}"); done
+          cmake --preset windows "${args[@]}"
+          cmake --build --preset windows
+          mkdir -p ../out
+          cp ../build/windows/*.exe ../out/
+          rm -f ../out/fl_inspect.exe
+      - uses: actions/upload-artifact@v4
+        if: env.UPLOAD == 'true'
+        with:
+          name: fishlabs-recomp-windows-x64
+          path: out/
+          retention-days: ${{ env.GAMES == 'true' && 1 || 30 }}
+
+  linux:
+    needs: soundfont
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: soundfont
+          path: cpp/assets/soundfont
+      - name: Install tools and libraries
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libsdl2-dev libgl-dev python3
+      - name: Fetch the JARs
+        if: env.GAMES == 'true'
+        env:
+          FL_JARS_URL: ${{ secrets.FL_JARS_URL }}
+          FL_JARS_TOKEN: ${{ secrets.FL_JARS_TOKEN }}
+        run: python3 tools/ci_fetch_jars.py "$RUNNER_TEMP/jars"
+      - name: Build
+        run: ONLY=linux bash tools/build_all.sh out
+      - uses: actions/upload-artifact@v4
+        if: env.UPLOAD == 'true'
+        with:
+          name: fishlabs-recomp-linux-x86_64
+          path: out/*-linux-x86_64
+          retention-days: ${{ env.GAMES == 'true' && 1 || 30 }}
+
+  switch:
+    needs: soundfont
+    runs-on: ubuntu-latest
+    container: devkitpro/devkita64:latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: soundfont
+          path: cpp/assets/soundfont
+      - name: Install tools and libraries
+        run: |
+          apt-get update && apt-get install -y cmake ninja-build python3 wget unzip
+          # The image already ships these; pkg.devkitpro.org often refuses CI requests (403), so
+          # sync only when something is missing.
+          dkp-pacman -Q libnx switch-cmake switch-sdl2 switch-zlib switch-mesa || dkp-pacman -Sy --noconfirm --needed switch-dev switch-cmake switch-sdl2 switch-zlib switch-mesa
+      - name: Fetch the JARs
+        if: env.GAMES == 'true'
+        env:
+          FL_JARS_URL: ${{ secrets.FL_JARS_URL }}
+          FL_JARS_TOKEN: ${{ secrets.FL_JARS_TOKEN }}
+        run: python3 tools/ci_fetch_jars.py "$RUNNER_TEMP/jars"
+      - name: Build
+        env:
+          DEVKITPRO: /opt/devkitpro
+        run: ONLY=switch bash tools/build_all.sh out
+      - uses: actions/upload-artifact@v4
+        if: env.UPLOAD == 'true'
+        with:
+          name: fishlabs-recomp-switch
+          path: out/*.nro
+          retention-days: ${{ env.GAMES == 'true' && 1 || 30 }}
+
+  vita:
+    needs: soundfont
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: soundfont
+          path: cpp/assets/soundfont
+      - name: Fetch the JARs
+        if: env.GAMES == 'true'
+        env:
+          FL_JARS_URL: ${{ secrets.FL_JARS_URL }}
+          FL_JARS_TOKEN: ${{ secrets.FL_JARS_TOKEN }}
+        run: python3 tools/ci_fetch_jars.py "$GITHUB_WORKSPACE/.jars"
+      # The VitaSDK image is Alpine based; JavaScript actions cannot run inside it, so the build runs
+      # through docker with the checkout (and the JARs in .jars/) mounted.
+      - name: Build
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src -e HOME=/tmp/home -e VITASDK=/usr/local/vitasdk \
+            -e FL_JAR_DEEP="${FL_JAR_DEEP:+/src/.jars/deep_submarine_odyssey.jar}" -e FL_JAR_GOF1="${FL_JAR_GOF1:+/src/.jars/galaxy_on_fire_3d.jar}" \
+            -e FL_JAR_GOF2="${FL_JAR_GOF2:+/src/.jars/galaxy_on_fire_2.jar}" vitasdk/vitasdk:latest sh -c '
+            set -e
+            apk add --no-cache cmake samurai python3 bash coreutils
+            mkdir -p "$HOME"
+            ONLY=vita bash tools/build_all.sh out
+          '
+      - uses: actions/upload-artifact@v4
+        if: env.UPLOAD == 'true'
+        with:
+          name: fishlabs-recomp-vita
+          path: out/*.vpk
+          retention-days: ${{ env.GAMES == 'true' && 1 || 30 }}
+
+  psp:
+    needs: soundfont
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: soundfont
+          path: cpp/assets/soundfont
+      - name: Fetch the JARs
+        if: env.GAMES == 'true'
+        env:
+          FL_JARS_URL: ${{ secrets.FL_JARS_URL }}
+          FL_JARS_TOKEN: ${{ secrets.FL_JARS_TOKEN }}
+        run: python3 tools/ci_fetch_jars.py "$RUNNER_TEMP/jars"
+      # pspdev in Docker (cpp/cmake/Dockerfile.psp); the script mounts the JARs.
+      - name: Build
+        run: ONLY=psp bash tools/build_psp_3ds.sh out
+      - uses: actions/upload-artifact@v4
+        if: env.UPLOAD == 'true'
+        with:
+          name: fishlabs-recomp-psp
+          path: out/psp/
+          retention-days: ${{ env.GAMES == 'true' && 1 || 30 }}
+
+  n3ds:
+    needs: soundfont
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitarm:latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: soundfont
+          path: cpp/assets/soundfont
+      - name: Install tools and libraries
+        run: |
+          apt-get update && apt-get install -y cmake make python3 wget unzip
+          dkp-pacman -Q libctru citro3d 3ds-cmake 3ds-pkg-config 3ds-zlib || dkp-pacman -Sy --noconfirm --needed 3ds-dev citro3d 3ds-cmake 3ds-pkg-config 3ds-zlib
+      - name: Fetch the JARs
+        if: env.GAMES == 'true'
+        env:
+          FL_JARS_URL: ${{ secrets.FL_JARS_URL }}
+          FL_JARS_TOKEN: ${{ secrets.FL_JARS_TOKEN }}
+        run: python3 tools/ci_fetch_jars.py "$RUNNER_TEMP/jars"
+      # The .3dsx; the .cia needs makerom and bannertool, which the image does not have
+      # (docs/build/3ds.md builds it locally).
+      - name: Build
+        env:
+          DEVKITPRO: /opt/devkitpro
+          DEVKITARM: /opt/devkitpro/devkitARM
+        run: ONLY=3ds bash tools/build_psp_3ds.sh out
+      - uses: actions/upload-artifact@v4
+        if: env.UPLOAD == 'true'
+        with:
+          name: fishlabs-recomp-3ds
+          path: out/3ds/
+          retention-days: ${{ env.GAMES == 'true' && 1 || 30 }}
+
+  portmaster:
+    needs: soundfont
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: soundfont
+          path: cpp/assets/soundfont
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y binfmt-support qemu-user-static wget
+      # Ubuntu 20.04 arm64 sysroot with SDL2 2.32.0 built under qemu (about 10 minutes), cached.
+      - uses: actions/cache@v4
+        id: sysroot
+        with:
+          path: ~/sysroot-cache
+          key: portmaster-sysroot-${{ hashFiles('tools/make_portmaster_sysroot.sh') }}
+      - name: Create sysroot
+        if: steps.sysroot.outputs.cache-hit != 'true'
+        run: |
+          sudo sh tools/make_portmaster_sysroot.sh "$HOME/arm64-sysroot"
+          mkdir -p ~/sysroot-cache
+          sudo tar -C "$HOME" -cf ~/sysroot-cache/arm64-sysroot.tar arm64-sysroot
+          sudo chown "$(id -u):$(id -g)" ~/sysroot-cache/arm64-sysroot.tar
+      - name: Restore sysroot
+        if: steps.sysroot.outputs.cache-hit == 'true'
+        run: sudo tar -C "$HOME" -xf ~/sysroot-cache/arm64-sysroot.tar
+      - name: Fetch the JARs
+        if: env.GAMES == 'true'
+        env:
+          FL_JARS_URL: ${{ secrets.FL_JARS_URL }}
+          FL_JARS_TOKEN: ${{ secrets.FL_JARS_TOKEN }}
+        run: python3 tools/ci_fetch_jars.py "$RUNNER_TEMP/jars"
+      # Cross build in an ubuntu:22.04 container (tools/build_all.sh), packaged per game.
+      - name: Build and package
+        run: |
+          FL_SYSROOT="$HOME/arm64-sysroot" ONLY=portmaster bash tools/build_all.sh out
+      - uses: actions/upload-artifact@v4
+        if: env.UPLOAD == 'true'
+        with:
+          name: fishlabs-recomp-portmaster
+          path: out/*-portmaster.zip
+          retention-days: ${{ env.GAMES == 'true' && 1 || 30 }}

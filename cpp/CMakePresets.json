@@ -1,0 +1,68 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "windows",
+      "displayName": "Windows (MSVC + Ninja; zlib and SDL2 fetched, static)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/../build/windows",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "FL_FETCH_DEPS": "ON" }
+    },
+    {
+      "name": "linux",
+      "displayName": "Linux x86_64 (system SDL2, zlib built in)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/../build/linux",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "FL_FETCH_DEPS": "ON", "FL_FETCH_SDL": "OFF" }
+    },
+    {
+      "name": "switch",
+      "displayName": "Nintendo Switch (devkitPro, WSL)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/../build/switch",
+      "toolchainFile": "$env{DEVKITPRO}/cmake/Switch.cmake",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "vita",
+      "displayName": "PS Vita (VitaSDK + vitaGL, WSL)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/../build/vita",
+      "toolchainFile": "$env{VITASDK}/share/vita.toolchain.cmake",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "FL_FETCH_DEPS": "ON", "FL_FETCH_SDL": "OFF" }
+    },
+    {
+      "name": "psp",
+      "displayName": "PSP (pspdev in Docker: cmake/Dockerfile.psp, tools/build_psp_3ds.sh; zlib built in)",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/../build/psp",
+      "toolchainFile": "$env{PSPDEV}/psp/share/pspdev.cmake",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "FL_FETCH_DEPS": "ON", "FL_FETCH_SDL": "OFF", "CMAKE_POLICY_VERSION_MINIMUM": "3.5" }
+    },
+    {
+      "name": "3ds",
+      "displayName": "Nintendo 3DS (devkitARM + citro3d, WSL; zlib and SDL2 built in)",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/../build/3ds",
+      "toolchainFile": "$env{DEVKITPRO}/cmake/3DS.cmake",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "FL_FETCH_DEPS": "ON", "CMAKE_POLICY_VERSION_MINIMUM": "3.5" }
+    },
+    {
+      "name": "portmaster",
+      "displayName": "PortMaster aarch64 (cross gcc + arm64 Ubuntu 20.04 sysroot in $FL_SYSROOT)",
+      "generator": "Unix Makefiles",
+      "binaryDir": "$env{HOME}/fishlabs-portmaster",
+      "toolchainFile": "${sourceDir}/cmake/aarch64-portmaster.cmake",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "FL_FETCH_DEPS": "ON", "FL_FETCH_SDL": "OFF", "FL_PORTMASTER": "ON" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "windows", "configurePreset": "windows" },
+    { "name": "linux", "configurePreset": "linux" },
+    { "name": "switch", "configurePreset": "switch" },
+    { "name": "vita", "configurePreset": "vita" },
+    { "name": "psp", "configurePreset": "psp" },
+    { "name": "3ds", "configurePreset": "3ds" },
+    { "name": "portmaster", "configurePreset": "portmaster" }
+  ]
+}

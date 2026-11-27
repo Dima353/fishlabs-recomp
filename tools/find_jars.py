@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Finds the JARs of the three games in a folder by their manifest, whatever their file names.
+
+Usage: python3 tools/find_jars.py <folder> [--env FILE] [--copy DIR]
+Prints FL_JAR_DEEP=..., FL_JAR_GOF1=..., FL_JAR_GOF2=... for each game found (the MIDlet class of
+MIDlet-1, and Mascot Capsule .mbac files rather than JSR-184 .m3g ones). With --env the lines are
+appended to FILE (GitHub Actions: "$GITHUB_ENV"). With --copy the JARs are copied into DIR under the
+names the port builds from and looks for: deep_submarine_odyssey.jar, galaxy_on_fire_3d.jar,
+galaxy_on_fire_2.jar. Several JARs of one game: the English one is taken, else the first by name
+(the Russian texts are built into the port).
+"""
+import shutil
+import sys
+import zipfile
+from pathlib import Path
+
+MIDLETS = {"DeepMIDlet": "DEEP", "GOFMIDlet": "GOF1", "GOF2MIDlet": "GOF2"}
+JAR_NAMES = {"DEEP": "deep_submarine_odyssey.jar", "GOF1": "galaxy_on_fire_3d.jar", "GOF2": "galaxy_on_fire_2.jar"}
+
+
+def midlet_class(manifest):
+    text = manifest.replace("\r", "").replace("\n ", "")
+    for line in text.split("\n"):
+        if line.startswith("MIDlet-1:"):
+            cls = line.split(",")[-1].strip()
+            return cls.replace("/", ".").split(".")[-1]
+    return ""
+
+
+def english(z):
+    """True when the game's text looks Latin (the port's language detection, roughly)."""
+    cyr = lat = 0
+    for n in z.namelist():
+        if n.startswith("data/") and n.endswith(".lang"):
+            b = z.read(n)
+            cyr += b.count(b"\xd0") + b.count(b"\xd1")
+            lat += sum(1 for c in b if 65 <= c <= 90 or 97 <= c <= 122)
+    return cyr * 4 <= lat
+
+
+def main():
+    if len(sys.argv) < 2:
+        print(__doc__)
+        return 2
+    found = {}
+    for jar in sorted(Path(sys.argv[1]).rglob("*")):
+        if jar.suffix.lower() != ".jar":
+            continue
+        try:
+            with zipfile.ZipFile(jar) as z:
+                game = MIDLETS.get(midlet_class(z.read("META-INF/MANIFEST.MF").decode("latin-1")))
+                names = z.namelist()
+                if not game or not any(n.endswith(".mbac") for n in names):
+                    continue
+                # English first, then a JAR already under the port's name.
+                score = (2 if english(z) else 0) + (1 if jar.name == JAR_NAMES[game] else 0)
+        except (OSError, KeyError, zipfile.BadZipFile):
+            continue
+        if game not in found or score > found[game][1]:
+            found[game] = (jar.resolve(), score)
+    lines = [f"FL_JAR_{g}={found[g][0].as_posix()}" for g in sorted(found)]
+    print("\n".join(lines))
+    if "--copy" in sys.argv:
+        dest = Path(sys.argv[sys.argv.index("--copy") + 1])
+        dest.mkdir(parents=True, exist_ok=True)
+        for g in sorted(found):
+            target = dest / JAR_NAMES[g]
+            if target.resolve() != found[g][0]:
+                shutil.copyfile(found[g][0], target)
+            print(f"{found[g][0].name} -> {target.as_posix()}" + ("" if found[g][1] >= 2 else " (not English)"))
+    if "--env" in sys.argv:
+        with open(sys.argv[sys.argv.index("--env") + 1], "a", encoding="utf-8") as f:
+            f.write("".join(l + "\n" for l in lines))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

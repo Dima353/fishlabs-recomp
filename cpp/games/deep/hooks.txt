@@ -1,0 +1,33 @@
+# Methods of DEEP replaced by hand-written C++ (tools/j2cpp/gen.py --hooks, docs/J2CPP.md): jhook:: functions.
+# Button hints and the name entry (deep_hints.cpp).
+bf.a(Ljava/lang/String;Ljava/lang/String;ZZ)V   # soft key bar: the pad button / PC key of each soft key
+bm.a(Ljava/lang/String;IIII)V                   # bitmap font text: the key column of Help -> Controls
+e.a(I)Ljava/lang/String;                        # text table: "press 0" and the like name the bound input
+bu.e()V                                         # menu paint: Controls page, name entry keyboard
+# Language switch (deep_language.cpp): the fan-made Russian build differs from the English one only in these.
+ba.a(C)I        # font character -> glyph index, taken from the chosen language's JAR
+ap.<clinit>     # ap.b: language index of e.a(I) (1 English, 6 Russian)
+# Draw distance (deep_language.cpp).
+ag.g(III)V      # camera: fov, near, far (am's frustum planes and the FigureLayout far plane)
+# Wide screen (deep_widescreen.cpp).
+bp.d()V        # map: the range circle keeps the phone's share of the map height; A fires, Start opens "Menu"
+# The port menu's sections on the game's Options page (deep_options.cpp).
+bu.<clinit>    # bu.a[3]: one row per section on page 3 (the game's own options moved into them)
+bu.c()V        # fire / right on page 3: open a section, or the next value of an option
+bu.b()V        # left on page 3: the previous value in an open section
+bu.b()Z        # back on page 3: from a section to the section list
+bf.a(Ljava/lang/String;IIII)V   # window: an open section's name as the title of page 3
+# PC input that follows the menus (menu_input.hpp): every menu row.
+bf.a(Ljava/lang/String;IIIZZZ)V
+# Message boxes that close with fire only: A / Enter presses fire there (deep_hints.cpp).
+bo.c()V        # a tip: the box with an OK row
+bo.b()V        # a transmission: its "Skip the dialogue?" Yes / No box takes fire
+dq.n()V        # a list window's OK row
+# Tabs: L / R (Q / E) switch them (deep_hints.cpp).
+x.j()V
+# Station screen laid out as GoF2's: A fire, B "Depart", Start "Menu" (deep_hints.cpp).
+ch.f()V
+# Analog steering (deep_controls.cpp, app/steer.hpp): a partly pushed stick / the mouse turns slower.
+bb.b(J)V      # sub update: the turn of a held direction, aF * ((g or h) * dt / 3)
+bb.c(J)V      # turn right: the bank grows by dt to 384
+bb.d(J)V      # turn left

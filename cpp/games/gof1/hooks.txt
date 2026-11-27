@@ -1,0 +1,38 @@
+# Methods of Galaxy on Fire replaced by hand-written C++ (tools/j2cpp/gen.py --hooks, docs/J2CPP.md).
+bz.a(IIII)Z   # camera sphere test against the far value: draw distance (gof1_jrt.cpp)
+bz.<init>(IIIII)V  # field of view: Hor+ on a landscape canvas (gof1_jrt.cpp)
+bz.a(I)V
+bz.a(III)V
+cc.b(Ljava/lang/String;II)Ljavax/microedition/lcdui/Image;  # splashes and title keep their proportions (gof1_jrt.cpp)
+ag.a(Lbz;Lcom/mascotcapsule/micro3d/v3/Graphics3D;Lcom/mascotcapsule/micro3d/v3/Effect3D;ZZ)V  # afterburner trail behind the ship (gof1_jrt.cpp)
+# Language (gof1_language.cpp): the Cyrillic letters of the font.
+av.a()V                                      # font loaded: Cyrillic cells and widths added
+av.a(Ljava/lang/String;)Ljava/lang/String;   # text -> glyph codes: Cyrillic kept
+# Button hints (gof1_hints.cpp).
+av.a(Ljavax/microedition/lcdui/Graphics;IILjava/lang/String;I)V   # text: soft key labels get their cap
+c.a(I)Ljava/lang/String;                                          # text table: key names (24, 204, 206, 211)
+# Check tool, off unless FL_GOF1_AUTOPILOT=1 (gof1_debug.cpp): steers by the HUD's markers.
+be.a(Lbz;Lad;)V
+be.a(Lbp;Lbz;)V
+ay.a(I)V
+# The port menu's sections on the game's Options page (gof1_options.cpp).
+ba.<clinit>    # ba.a[3]: one row per section on page 3 (the game's own options moved into them)
+ba.f()V        # fire / right on page 3: open a section, or the next value of an option
+ba.e()V        # left on page 3: the previous value in an open section
+ba.b()Z        # back on page 3: from a section to the section list; from the pause's Options to the pause
+ba.a()Z        # fire on page 5 (pause in flight): the added Options row opens page 3
+ba.h()V        # menu paint: page 3 with the section rows
+# PC input that follows the menus (menu_input.hpp): the selection frame of ba's rows.
+al.c(IIII)V    # also: an even frame around the selected row / box button (gof1_options.cpp)
+ae.c()V        # the box (Yes / No / OK) paints its button frame
+# The message box that closes with fire only: A / Enter presses fire there (gof1_hints.cpp).
+bn.a()V
+bk.d()V   # the station screen: A opens the selected tab, Start presses "Дальше" (gof1_hints.cpp)
+m.c()V    # the hangar: A opens the selected tab, Start presses "Статус" (gof1_hints.cpp)
+r.i()V    # the tab strip over the hangar's lists: equal boxes as the station's tabs (gof1_jrt.cpp)
+bc.<init>()V  # the status page: the loyalty slider's range follows the unstretched rating bar (gof1_jrt.cpp)
+# Analog steering (gof1_controls.cpp, app/steer.hpp): a partly pushed stick / the mouse turns slower.
+ag.b(J)V      # ship update: the turn of a held direction, (c or d) * dt / 3 + k or l
+ag.c(J)V      # turn: the bank grows by dt to 384
+ag.d(J)V
+l.a(I[Ljava/lang/Object;)V  # a text page longer than 50 lines (Russian on narrow canvases) gets room (gof1_jrt.cpp)

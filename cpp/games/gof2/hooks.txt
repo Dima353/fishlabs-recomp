@@ -1,0 +1,35 @@
+# Methods of Galaxy on Fire 2 replaced by hand-written C++ (tools/j2cpp/gen.py --hooks, docs/J2CPP.md).
+o.a(III)V   # camera: fov, near, far; draw distance scales far (gof2_jrt.cpp)
+bz.a(J)V    # animated figures: keeps the part of the key frame passed (gof2_jrt.cpp)
+bz.b()V     # animated figures: posed between key frames, then drawn as the original (gof2_jrt.cpp)
+# Button hints (gof2_hints.cpp).
+a.b(Ljava/lang/String;Ljava/lang/String;Z)V   # soft key bar: the pad button / PC key of each soft key
+do.a(I)Ljava/lang/String;                     # text table: "Press '9'" and Help -> Controls name the bound input
+# The port menu's sections on the game's Options page (gof2_options.cpp).
+Main/l.<clinit>   # l.a[3]: one row per section on page 3 (the game's own options moved into them)
+Main/l.c()V       # fire / right on page 3: open a section, or the next value of an option
+Main/l.b()V       # left on page 3: the previous value in an open section
+Main/l.c()Z       # back on page 3: from a section to the section list
+a.a(Ljava/lang/String;IIII)V   # window: an open section's name as the title of page 3
+Main/l.e()V       # menu paint: the section rows
+# PC input that follows the menus (menu_input.hpp): every menu row.
+a.a(Ljava/lang/String;IIIZZZ)V
+# Message boxes that close with fire only: A / Enter presses fire there (gof2_hints.cpp).
+m.c()V            # a tip: the box at the top with an OK row
+bq.c()V           # Info / Yes-No box
+Main/j.a()V       # a medal won
+# The station (gof2_hints.cpp): its list stays open, Select departs.
+Main/p.a(I)V      # frame: the station's main screen marked for the button layout, no "Menu" label
+Main/p.b(I)V      # key: the left soft key no longer closes the station's list
+# Tabs: L / R (Q / E) switch them (gof2_hints.cpp).
+Main/i.k()V
+Main/h.k()V
+# Analog steering (gof2_controls.cpp, app/steer.hpp): a partly pushed stick / the mouse turns slower.
+dr.a(ILcq;Lag;Lay;I)V   # ship update: the turn of a held direction, aF * ((e or f) * dt / 3)
+dr.b(I)V      # turn: the bank grows to 384 (turret view: turns the turret by dt)
+dr.c(I)V
+dr.d(I)V      # pitch (turret view: the turret by dt)
+dr.e(I)V
+# Start logos (gof2_logos.cpp): a cracked JAR's replaced abyss / ocean logos are skipped.
+h.b()V      # sky: nebulae, sun, planet, stars are 2D pictures; a larger interface keeps their size (gof2_jrt.cpp)
+Main/f.a(I)V

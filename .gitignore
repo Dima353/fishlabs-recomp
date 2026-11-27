@@ -1,0 +1,21 @@
+# Decompiled code and game data never enter the repository (regenerate: tools/decompile_jar.py).
+reference/*/javap/
+reference/*/pseudo/
+reference/*/statics/
+reference/*/inventory.txt
+*.jar
+/build*/
+out/
+*.bmp
+*.nro
+*.vpk
+tools/.*.sh
+tools/.*.bat
+__pycache__/
+tools/.*.ps1
+# Generated SoundFont subset (tools/build_soundfont.py from GeneralUser GS)
+cpp/assets/soundfont/
+.claude/
+.jars/
+# Local art and the generated SoundFont (never from the games in git)
+cpp/assets/

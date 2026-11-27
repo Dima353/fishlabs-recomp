@@ -1,0 +1,28 @@
+{
+  "version": 2,
+  "name": "gof2.zip",
+  "items": [
+    "Galaxy on Fire 2.sh",
+    "gof2"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "Galaxy on Fire 2",
+    "porter": [
+      "fishlabs-recomp"
+    ],
+    "desc": "Native C++ port of the Fishlabs J2ME space trading and combat game, rebuilt from the original JAR and drawn in 3D with OpenGL ES.",
+    "inst": "Copy your own English J2ME .jar of the game (1.0.3 240x320 Mascot Capsule build) into ports/gof2 as galaxy_on_fire_2.jar. Russian is built in.",
+    "genres": [
+      "action"
+    ],
+    "image": "screenshot.png",
+    "rtr": false,
+    "exp": false,
+    "runtime": null,
+    "reqs": [],
+    "arch": [
+      "aarch64"
+    ]
+  }
+}

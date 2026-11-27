@@ -1,0 +1,28 @@
+{
+  "version": 2,
+  "name": "deep.zip",
+  "items": [
+    "Deep 3D Submarine Odyssey.sh",
+    "deep"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "Deep 3D Submarine Odyssey",
+    "porter": [
+      "fishlabs-recomp"
+    ],
+    "desc": "Native C++ port of the Fishlabs J2ME submarine game, rebuilt from the original JAR and drawn in 3D with OpenGL ES.",
+    "inst": "Copy your own English J2ME .jar of the game (1.0.3 Mascot Capsule build) into ports/deep as deep_submarine_odyssey.jar. Russian is built in.",
+    "genres": [
+      "action"
+    ],
+    "image": "screenshot.png",
+    "rtr": false,
+    "exp": false,
+    "runtime": null,
+    "reqs": [],
+    "arch": [
+      "aarch64"
+    ]
+  }
+}
