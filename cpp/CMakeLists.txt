@@ -151,7 +151,10 @@ elseif(PSP)
     # sceGu backend; SDL2 (pspdev) for the clock and the sound. 22 kHz audio, 512 KB thread stacks.
     target_sources(fishlabs_app PRIVATE engine/gfx/gu_backend.cpp app/console_psp.cpp)
     target_compile_definitions(fishlabs_app PUBLIC FL_LOW_POWER=1 FL_THREAD_STACK_DEFAULT_KB=512)
-    target_link_libraries(fishlabs_app PUBLIC ${FL_SDL} pspgu pspge pspdisplay pspctrl psppower pspdebug pspaudio pspsdk pthread atomic)
+    target_link_libraries(fishlabs_app PUBLIC ${FL_SDL} pspgu pspge pspdisplay pspctrl psppower pspdebug pspaudio pspsdk atomic)
+    # Whole, as on the Vita: pthread_detach.o can be pulled after the archive was passed (the DEEP
+    # engine preview, no game code), and then pte_thread_reuse_lock (global.o) is missing.
+    target_link_libraries(fishlabs_app PUBLIC -Wl,--whole-archive pthread -Wl,--no-whole-archive)
 elseif(NINTENDO_3DS)
     # citro3d backend with one vertex shader (picasso); SDL2 (fetched, N3DS backend) for the clock and the sound.
     ctr_add_shader_library(fl_c3d_shader engine/gfx/c3d.v.pica)
