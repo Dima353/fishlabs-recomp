@@ -48,6 +48,9 @@
 
 #include <cstdio>
 #include <exception>
+#if FL_CONSOLE
+#include <sys/stat.h>
+#endif
 #include <cstdlib>
 #include <algorithm>
 #include <atomic>
@@ -491,6 +494,9 @@ static void canvas_update(Game& game) {
 }
 
 int main(int argc, char** argv) {
+#if FL_PSP
+    app::console_init();  // 333 MHz before the JAR, the languages and the SoundFont load (again below)
+#endif
     const app::GameInfo& info = app::game_info();
     std::string dir = argc > 1 ? std::string(argv[1]) : std::string(FL_DATA_ROOT) + (FL_CONSOLE && FL_DATA_SUBDIR ? fl_data_folder(info.id) + "/" : "");
     if (!dir.empty() && dir.back() != '/' && dir.back() != '\\') {
@@ -501,6 +507,9 @@ int main(int argc, char** argv) {
         }
     }
 #if FL_CONSOLE
+    // The game's data folder (ux0:data/GoF2_j2me/, sdmc:/switch/gof2/ ...) is made on the first
+    // start: the JAR is built in, so nothing else has to create it before the saves and the log.
+    if (FL_DATA_SUBDIR) mkdir((std::string(FL_DATA_ROOT) + fl_data_folder(info.id)).c_str(), 0777);
     // Consoles: stdout and stderr (game prints, uncaught Java exceptions) go to <data>/log.txt.
     {
         std::string log = std::string(FL_DATA_ROOT) + (FL_DATA_SUBDIR ? fl_data_folder(info.id) + "/" : std::string()) + "log.txt";
@@ -909,6 +918,8 @@ int main(int argc, char** argv) {
     sticks_out.b = &bindings;
     // Flight on screen with analog steering on (the option): the sticks' dead zone and the mouse.
     auto steer_flight = [&] { return app::steer_mode() != 0 && !menu.is_open() && app::steer_in_flight(); };
+    // Flight on screen whatever the option: the right stick turns the camera (orbit_update).
+    auto look_flight = [&] { return !menu.is_open() && app::steer_in_flight(); };
     // The mouse steers on PC only; held: taken in relative mode; fire: its left button holds FIRE.
     // Never in the hidden check window (FL_CONTROL): it would take the desktop's mouse.
     const bool mouse_steer_ok = !FL_CONSOLE && !FL_PORTMASTER && !std::getenv("FL_CONTROL");
@@ -922,7 +933,7 @@ int main(int argc, char** argv) {
         if (a < 0 || a >= SDL_CONTROLLER_AXIS_MAX) return;
         if (a < 4) {
             sticks.axis(int(who), a, value);
-            sticks.update((long long)SDL_GetTicks(), steer_flight(), sticks_out);
+            sticks.update((long long)SDL_GetTicks(), steer_flight(), look_flight(), sticks_out);
             return;
         }
         int& state = axis_state[who].state[a];
@@ -1055,7 +1066,7 @@ int main(int argc, char** argv) {
         // is let go outside flight, and so is its fire.
         {
             const bool flight = steer_flight();
-            sticks.update((long long)SDL_GetTicks(), flight, sticks_out);
+            sticks.update((long long)SDL_GetTicks(), flight, look_flight(), sticks_out);
             if (mouse_held && !flight) {
                 SDL_SetRelativeMouseMode(SDL_FALSE);
                 mouse_held = false;

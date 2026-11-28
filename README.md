@@ -93,7 +93,7 @@ On consoles the log goes to `log.txt` in the same folder.
 - 3D drawn with a depth buffer: no holes or parts swapping in the stations and ships as the phone's polygon sorting had
 - Linear texture filtering with clean colour-key edges, MSAA, longer draw distance, depth haze under water (DEEP)
 - Texture packs: the 3D models' textures replaced by your own PNGs at any resolution
-- Gamepad and analog stick support, one logic for menus in all three games, button icons for keyboard, Xbox, Nintendo and PlayStation pads
+- Gamepad and analog stick support, a camera that orbits the ship on the right stick, one logic for menus in all three games, button icons for keyboard, Xbox, Nintendo and PlayStation pads
 - Rumble with selectable strength
 - Music through a SoundFont (a built-in GeneralUser GS subset, or your own `.sf2`), separate music and effects volume
 - Russian language built in, from the fan translations of the games
@@ -139,8 +139,9 @@ One layout in flight for all three games (the right stick looks around, the shou
 | DEEP: dock, S.T.R.E.A.M. (0) | B | E |
 | Auto fire (7) | L | Q / R / F |
 | Boost (3) | R, L3 | Shift |
-| Left / right view (`*` / `#`); GoF2: skip the opening | right stick left / right | C (cycles) / Q, E / numpad `*` `/` |
-| Rear (front) view (0) | right stick down, R3 | — / C / C |
+| Camera: look around the ship / sub (port feature) | right stick (let go: back behind) | — |
+| Left / right view (`*` / `#`); GoF2: skip the opening | GoF2 opening: right stick left / right (the cut scenes) | C (cycles) / Q, E / numpad `*` `/` |
+| Rear (front) view (0) | R3 | — / C / C |
 | Game menu | Start (+) | Enter |
 | Station: depart / go on | Select (−); Switch: + (− opens the station menu) | Backspace |
 

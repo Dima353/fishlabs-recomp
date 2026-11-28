@@ -32,3 +32,5 @@ dr.e(I)V
 # Start logos (gof2_logos.cpp): a cracked JAR's replaced abyss / ocean logos are skipped.
 h.b()V      # sky: nebulae, sun, planet, stars are 2D pictures; a larger interface keeps their size (gof2_jrt.cpp)
 Main/f.a(I)V
+d.c()V        # chase camera: the right stick turns it about the ship (gof2_controls.cpp, app/steer.hpp)
+ac.b()V      # engine trail: a ship hanging still draws none, not a stub through its hull (gof2_jrt.cpp)

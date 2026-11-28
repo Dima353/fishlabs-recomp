@@ -11,9 +11,13 @@
 
 #include <malloc.h>
 
-// The heap takes all user memory but 4 MB: Java thread stacks (FL_THREAD_STACK_DEFAULT_KB each)
-// and SDL's audio thread come from the kernel's partition, not from the heap.
-PSP_HEAP_SIZE_KB(-4096);
+// The heap takes all user memory but 8 MB: Java thread stacks (FL_THREAD_STACK_DEFAULT_KB each)
+// and SDL's threads come from the kernel's partition, not from the heap. With 4 MB the second
+// Java thread of GoF2 and DEEP found no contiguous 512 KB and the game hung on a black screen
+// (the heap itself stays under 12 MB in use). pspsdk now reads a negative heap size as "all but
+// the threshold" and takes the threshold from its own macro (about 1 MB when not given).
+PSP_HEAP_SIZE_KB(-1);
+PSP_HEAP_THRESHOLD_SIZE_KB(8192);
 PSP_MAIN_THREAD_STACK_SIZE_KB(512);
 
 namespace app {

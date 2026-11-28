@@ -49,8 +49,9 @@ nothing. The layout needs no ZL / ZR / L3 / R3, so the PS Vita has all of it.
 | B | DEEP: dock (0); back on menus | dock / enter the S.T.R.E.A.M. | right soft key (boost) | right soft key |
 | L | auto fire on / off (7) | 7 | 7 (fire; with auto fire on, toggles it) | 7 |
 | R, L3 | boost (3) | 3 | 3 | 3 |
-| Right stick left / right | left / right view (`*` / `#`; again: chase view) | side views | side views | skip the opening |
-| Right stick down, R3 | rear / front view (0) | 0: front view | 0: rear view | 0: turret / rear view |
+| Right stick | camera: look around the ship ([orbit camera](#orbit-camera-right-stick), port feature) | | | |
+| Right stick left / right, off flight | `*` / `#` | | | skip the opening (cut scenes) |
+| R3, right stick down off flight | rear / front view (0) | 0: front view | 0: rear view | 0: turret / rear view |
 | Start (+) | the game's menu | pause (left soft key) | pause (Clear) | action menu (left soft key) |
 | Select (−) | station: depart / go on (Switch: + departs, − opens the menu: the buttons as they lie) | | dialogues: "Back" (left soft key) | |
 
@@ -69,8 +70,8 @@ in `*_controls.cpp`):
 
 - **Left stick**: a direction goes down past a 15 % dead zone, and its turn rate is the stick's
   share: 0 at the dead zone, a curve up to the full rate at 92 % of the way to the rim. Up / down and
-  left / right are separate (each axis on its own). The right stick keeps the d-pad logic (GoF2's
-  `*` / `#`).
+  left / right are separate (each axis on its own). The right stick turns the camera in flight
+  ([below](#orbit-camera-right-stick)) and keeps the d-pad logic elsewhere (GoF2's `*` / `#`).
 - **Mouse** (PC): the first movement in flight takes the mouse (hidden, relative mode); its speed
   steers like a stick, smoothed over a few frames, so a steady move gives a steady turn and the
   turn stops when the mouse stops. The left button fires while the mouse is held. Any menu, message
@@ -121,6 +122,39 @@ flight (yaw per tick at about 14 ms; keys unchanged):
 
 Up on the stick gives no yaw; a pad and the real mouse were not used (no pad here); Switch: built,
 not run.
+
+## Orbit camera (right stick)
+
+**Deliberate deviation (port feature, always on).** The originals have fixed camera positions only
+(chase, side, rear / front views on `*`, `#`, 0). In flight the port's right stick turns the camera
+about the point it looks at, just above the ship / sub: left / right all the way round (yaw 360°),
+up / down to 75° (pitch). Pushed, it turns at a rate that grows with the push (an 18 % radial dead
+zone, a curve to the full rate at 92 %: about 180° / s across, 125° / s up and down); stick up looks
+up (the camera goes below the ship). Let go, the camera swings back behind the ship the short way
+round (time constant 160 ms). It works with every view of the game (a side view turns about the same
+point) and is put back at once when a game or port menu opens. In flight the right stick no longer
+presses `*` / `#` / 0 (the side and rear views keep their keyboard keys, DEEP Select, and R3 for 0);
+off flight it does as before (GoF2's opening skip in the cut scenes).
+
+Only the picture turns: the ship flies and fires along its own nose; the HUD marks the games project
+with the camera follow the turned picture (not checked one by one); GoF1 / GoF2's crosshair in the middle
+of the screen is not the ship's aim while the camera is turned.
+
+How: each game's chase camera runs unchanged, then a hook turns what it set up. The eye the camera's
+smoothing follows stays the original's, so letting go of the stick goes straight back to the
+original picture (`app::orbit_*` in `cpp/app/steer.cpp`, hooks in `*_controls.cpp`):
+
+| Game | Chase camera | What it sets | The hook |
+|--|--|--|--|
+| DEEP | `ce.a()` | eye c → sub matrix × g (1/256 a call), look at sub matrix × f, frame (d, a, b) from the sub's up, set on its node `ae` | turns eye (about the look point), d, a, b; sets them on the node again |
+| GoF1 | `cb.a(long)` | eye a → ship matrix × d (1/8), look b = ship matrix × c − a, up e; `lookAt(a, b, e)` | turns eye, look and up about a + b; `lookAt` again |
+| GoF2 | `d.c()` | as DEEP (1/8, the hit shake), node `ar` | as DEEP |
+
+Checks: `FL_ORBIT=yaw,pitch` (degrees) holds a fixed turn without a pad. Checked on Windows
+(2026-11-28) with `FL_CONTROL` in each game's first flight: 90° shows the ship side-on with its nose
+to the left of the screen in all three, 45° up shows its underside (DEEP: the surface light above),
+180° (GoF2) its front; without the variable and the stick the frames are the original's. A real pad
+was not used; consoles: not run. The 3DS C-stick and the PSP have no analog right stick: no orbit there.
 
 ## The port's settings
 

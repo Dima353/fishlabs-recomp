@@ -66,8 +66,9 @@ public:
     void pad_gone(int who, Out& out);
     // Relative mouse movement (pixels), taken in flight only.
     void mouse_move(int dx, int dy);
-    // Once a frame and after stick events: `flight` from steer_in_flight() (and the option).
-    void update(long long now_ms, bool flight, Out& out);
+    // Once a frame and after stick events: `flight` from steer_in_flight() (and the option);
+    // `look`: flight on screen whatever the option (the right stick turns the camera, orbit_*).
+    void update(long long now_ms, bool flight, bool look, Out& out);
 
 private:
     struct Src { float raw[4] = {}; int state[4] = {}; };
@@ -78,7 +79,25 @@ private:
     float mouse_acc_[2] = {}, mouse_v_[2] = {};
     long long mouse_ms_ = 0;
     float sent_[8] = {};  // analog share sent per stick input (PAD_LS_UP ..)
-    bool flight_ = false;
+    bool flight_ = false, look_ = false;
+    long long look_ms_ = 0;
 };
+
+// ---- Orbit camera (port feature, docs/CONTROLS.md)
+// In flight the right stick turns the chase camera about the point it looks at (the ship / sub):
+// yaw all the way round, pitch up to ORBIT_PITCH_MAX. Let go, it swings back behind the ship. The
+// games' chase cameras (DEEP ce.a(), GoF1 cb.a(long), GoF2 d.c()) run the original and then turn
+// what it set up by orbit_rotation(); nothing else (aim, HUD, steering) reads the change.
+constexpr float ORBIT_PITCH_MAX = 1.31f;  // 75 degrees
+// Main thread: the right stick (-1..1, y down), `dt` in ms; off flight the camera is put back.
+void orbit_update(float x, float y, float dt_ms, bool look);
+// Game thread: the rotation to apply now about the pivot. `fwd` / `up`: the camera's look direction
+// and up as the original set them (any length); `right_sign`: +1 when fwd x up points right on
+// screen in that game, -1 when left. False (and no rotation) while the camera is behind the ship.
+bool orbit_rotation(const double fwd[3], const double up[3], int right_sign, double q[3][3]);
+inline void orbit_apply(const double q[3][3], double v[3]) {
+    const double x = v[0], y = v[1], z = v[2];
+    for (int i = 0; i < 3; ++i) v[i] = q[i][0] * x + q[i][1] * y + q[i][2] * z;
+}
 
 } // namespace app

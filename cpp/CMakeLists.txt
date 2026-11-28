@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.18)
-project(fishlabs-recomp VERSION 0.1.0 LANGUAGES C CXX)
+project(fishlabs-recomp VERSION 0.8.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -152,8 +152,15 @@ elseif(PSP)
     target_sources(fishlabs_app PRIVATE engine/gfx/gu_backend.cpp app/console_psp.cpp)
     target_compile_definitions(fishlabs_app PUBLIC FL_LOW_POWER=1 FL_THREAD_STACK_DEFAULT_KB=512)
     target_link_libraries(fishlabs_app PUBLIC ${FL_SDL} pspgu pspge pspdisplay pspctrl psppower pspdebug pspaudio pspsdk atomic)
-    # Whole, as on the Vita: pthread_detach.o can be pulled after the archive was passed (the DEEP
-    # engine preview, no game code), and then pte_thread_reuse_lock (global.o) is missing.
+    # pspdev's libpthread is LTO bitcode: members pulled after the LTO pass (libstdc++'s thread.o,
+    # our Thread code in the DEEP engine preview) lose pte_thread_reuse_lock and the other pte_*
+    # symbols. So the whole archive goes in, and the functions used outside LTO are marked as
+    # needed (-u), else LTO drops them.
+    foreach(sym pthread_create pthread_detach pthread_join pthread_self pthread_equal pthread_attr_init
+            pthread_attr_destroy pthread_attr_setstacksize pthread_cond_destroy pthread_cond_signal
+            pthread_num_processors_np)
+        target_link_options(fishlabs_app PUBLIC "LINKER:-u,${sym}")
+    endforeach()
     target_link_libraries(fishlabs_app PUBLIC -Wl,--whole-archive pthread -Wl,--no-whole-archive)
 elseif(NINTENDO_3DS)
     # citro3d backend with one vertex shader (picasso); SDL2 (fetched, N3DS backend) for the clock and the sound.
@@ -361,7 +368,7 @@ function(fl_add_game id title titleid short uid)
         math(EXPR k "${k} + 1")
         list(GET vita_ids ${k} vita_titleid)
         list(GET vita_names ${k} vita_name)
-        vita_create_vpk(${id}.vpk "${vita_titleid}" ${id}.self VERSION "01.00" NAME "${vita_name}" ${art})
+        vita_create_vpk(${id}.vpk "${vita_titleid}" ${id}.self VERSION "0${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}0" NAME "${vita_name}" ${art})
     elseif(PSP)
         # <build>/eboot/<ID>/EBOOT.PBP (PSP/GAME/<ID>/ on the memory stick; not <build>/<ID>: on a
         # case-insensitive disk that is the executable) with the XMB icon (144x80) and background.
@@ -374,7 +381,7 @@ function(fl_add_game id title titleid short uid)
         if(pic1)
             list(APPEND pbp_args BACKGROUND_PATH "${pic1}")
         endif()
-        create_pbp_file(TARGET ${id} TITLE "${title}" VERSION "01.00" BUILD_PRX MEMSIZE 1
+        create_pbp_file(TARGET ${id} TITLE "${title}" VERSION "0${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}0" BUILD_PRX MEMSIZE 1
             OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/eboot/${ID}" ${pbp_args})
     elseif(NINTENDO_3DS)
         # SDL_main sits in fishlabs_app (a static library) and SDL2main comes later on the line:

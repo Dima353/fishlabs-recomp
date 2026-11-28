@@ -26,7 +26,7 @@ The game's Help → Controls lists "(Auto) Fire 7, Change weapon 1, Afterburner 
 
 ## Analog steering (port)
 
-In flight the left stick and the mouse hold the direction keys with a share of the turn rate ([../CONTROLS.md](../CONTROLS.md#analog-steering-stick-and-mouse)). `ay.a(int)` calls `ag.c / d(dt)` for left / right (d = ±1, l = ±j, j the ship's handling from `ag.a[]`; the bank `e` grows by dt to 384) and `ag.e / f(dt)` for up / down (c = ±1, k = ±j; swapped by the invert option). `ag.b(dt)` turns the ship by `(c * dt) / 3 + k` (pitch) and `(d * dt) / 3 + l` (yaw), then clears c, d, k, l. The hooks (`gof1_controls.cpp`) set k / l so the sum is the share, and stop the bank at the share of 384. Keys and the d-pad run the original unchanged.
+In flight the left stick and the mouse hold the direction keys with a share of the turn rate ([../CONTROLS.md](../CONTROLS.md#analog-steering-stick-and-mouse)). `ay.a(int)` calls `ag.c / d(dt)` for left / right (d = ±1, l = ±j, j the ship's handling from `ag.a[]`; the bank `e` grows by dt to 384) and `ag.e / f(dt)` for up / down (c = ±1, k = ±j; swapped by the invert option). `ag.b(dt)` turns the ship by `(c * dt) / 3 + k` (pitch) and `(d * dt) / 3 + l` (yaw), then clears c, d, k, l. The hooks (`gof1_controls.cpp`) set k / l so the sum is the share, and stop the bank at the share of 384. Keys and the d-pad run the original unchanged. The right stick turns the camera about the ship in flight (port, [orbit camera](../CONTROLS.md#orbit-camera-right-stick), hook `cb.a(long)`).
 
 ## Port bindings (`cpp/games/gof1/gof1_controls.cpp`)
 

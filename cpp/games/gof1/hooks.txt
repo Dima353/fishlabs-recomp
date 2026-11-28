@@ -36,3 +36,4 @@ ag.b(J)V      # ship update: the turn of a held direction, (c or d) * dt / 3 + k
 ag.c(J)V      # turn: the bank grows by dt to 384
 ag.d(J)V
 l.a(I[Ljava/lang/Object;)V  # a text page longer than 50 lines (Russian on narrow canvases) gets room (gof1_jrt.cpp)
+cb.a(J)V      # chase camera: the right stick turns it about the ship (gof1_controls.cpp, app/steer.hpp)

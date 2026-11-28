@@ -31,3 +31,4 @@ ch.f()V
 bb.b(J)V      # sub update: the turn of a held direction, aF * ((g or h) * dt / 3)
 bb.c(J)V      # turn right: the bank grows by dt to 384
 bb.d(J)V      # turn left
+ce.a()V        # chase camera: the right stick turns it about the sub (deep_controls.cpp, app/steer.hpp)

@@ -24,7 +24,7 @@ Each frame `Main/n.b()` passes the key just pressed to the current state. The st
 
 ## Analog steering (port)
 
-In flight the left stick and the mouse hold the direction keys with a share of the turn rate ([../CONTROLS.md](../CONTROLS.md#analog-steering-stick-and-mouse)). `Main/o` calls `dr.b / c(dt)` for left / right (f = ±1; the bank `g` grows by aF * dt to 384) and `dr.d / e(dt)` for up / down (e = ±1; swapped by the invert option); in the turret view (`dr.i`) these turn the turret by dt themselves. `dr.a(dt, …)` turns the ship by `aF * ((e * dt) / 3)` (pitch) and `aF * ((f * dt) / 3)` (yaw, `k`), then clears e and f. The hooks (`gof2_controls.cpp`) give e / f the share in thousandths with aF / 1000 for that update (the cut-off fraction carried to the next tick), a share of dt to the turret, and stop the bank at the share of 384. Keys and the d-pad run the original unchanged; the right stick (`*` / `#`) keeps the d-pad logic.
+In flight the left stick and the mouse hold the direction keys with a share of the turn rate ([../CONTROLS.md](../CONTROLS.md#analog-steering-stick-and-mouse)). `Main/o` calls `dr.b / c(dt)` for left / right (f = ±1; the bank `g` grows by aF * dt to 384) and `dr.d / e(dt)` for up / down (e = ±1; swapped by the invert option); in the turret view (`dr.i`) these turn the turret by dt themselves. `dr.a(dt, …)` turns the ship by `aF * ((e * dt) / 3)` (pitch) and `aF * ((f * dt) / 3)` (yaw, `k`), then clears e and f. The hooks (`gof2_controls.cpp`) give e / f the share in thousandths with aF / 1000 for that update (the cut-off fraction carried to the next tick), a share of dt to the turret, and stop the bank at the share of 384. Keys and the d-pad run the original unchanged; the right stick turns the camera about the ship in flight (port, [orbit camera](../CONTROLS.md#orbit-camera-right-stick), hook `d.c()`) and presses `*` / `#` off flight.
 
 ## Port layout
 
@@ -39,6 +39,6 @@ In flight the left stick and the mouse hold the direction keys with a share of t
 | Autopilot (9) | Y | Q |
 | Auto fire (7) | Select (−) | F |
 | Camera (0) | X, R3 | C |
-| Skip the opening (`*` / `#`) | right stick up / down | numpad `*` / `/` |
+| Skip the opening (`*` / `#`) | right stick left / right (the cut scenes) | numpad `*` / `/` |
 
 The keyboard digits, numpad `*` and `/` (#) work as phone keys.

@@ -15,9 +15,9 @@ namespace app {
 namespace {
 
 // The pad layout shared by the three games (docs/CONTROLS.md): A / ZR fire, X / ZL the second weapon
-// (1), Y the autopilot (9), L auto fire (7), R / L3 boost (3), the right stick the views (left '*',
-// right '#', down / R3 the rear view 0), Start the game's menu. It fits the Vita's buttons (no
-// ZL / ZR / L3 / R3 needed); Select departs from a station (menu_input.hpp).
+// (1), Y the autopilot (9), L auto fire (7), R / L3 boost (3), the right stick the camera in flight
+// (app/steer.hpp; off flight left '*', right '#', down 0), R3 the rear view 0, Start the game's menu.
+// It fits the Vita's buttons but for 0 in flight (R3); Select departs from a station (menu_input.hpp).
 const Bind PAD[] = {
     {PAD_UP, {KEY_UP}}, {PAD_DOWN, {KEY_DOWN}}, {PAD_LEFT, {KEY_LEFT}}, {PAD_RIGHT, {KEY_RIGHT}},
     {PAD_LS_UP, {KEY_UP}}, {PAD_LS_DOWN, {KEY_DOWN}}, {PAD_LS_LEFT, {KEY_LEFT}}, {PAD_LS_RIGHT, {KEY_RIGHT}},
@@ -146,4 +146,36 @@ void jhook::j_ag__m_d__J_V(j_ag* self, int64_t dt) {
     const float s = app::steer_axis(app::KEY_LEFT, app::KEY_RIGHT);
     self->m_d__J_V_orig(s >= 1.0f ? dt : int64_t(std::llround(double(dt) * s)));
     self->f_e__I = app::steer_bank(self->f_e__I, -1, s, dt / 5);
+}
+
+// ---- Orbit camera (app/steer.hpp, hooks.txt): cb.a(long) is the chase camera. Following a ship
+// (a`Z clear), it moves its eye a towards the ship's matrix times d (by 1/8), sets b to the ship's
+// matrix times c minus a (the look) and e to the ship's up, and calls lookAt(a, b, e). With the
+// right stick pushed, the eye, look and up are turned about a + b (the look point) and lookAt runs
+// again; a (the eye the smoothing follows) and the rest of cb stay the original's.
+void jhook::j_cb__m_a__J_V(j_cb* self, int64_t t) {
+    using V = j_com_mascotcapsule_micro3d_v3_Vector3D;
+    const bool chase = self->f_a__Lk && !self->f_a__Z;
+    self->m_a__J_V_orig(t);
+    if (!chase || !self->f_a__LVector3D || !self->f_b__LVector3D || !self->f_e__LVector3D || !self->f_a__LAffineTrans) return;
+    auto* ev = jrt::field<V>(self->f_a__LVector3D);
+    auto* lv = jrt::field<V>(self->f_b__LVector3D);
+    auto* uv = jrt::field<V>(self->f_e__LVector3D);
+    double look[3] = {double(lv->f_x__I), double(lv->f_y__I), double(lv->f_z__I)};
+    double up[3] = {double(uv->f_x__I), double(uv->f_y__I), double(uv->f_z__I)};
+    double q[3][3];
+    if (!app::orbit_rotation(look, up, 1, q)) return;
+    static jobj pos, dir, upo;
+    if (!pos) { pos = jrt::make<V>(); dir = jrt::make<V>(); upo = jrt::make<V>(); }
+    const double target[3] = {double(ev->f_x__I) + look[0], double(ev->f_y__I) + look[1], double(ev->f_z__I) + look[2]};
+    app::orbit_apply(q, look);
+    app::orbit_apply(q, up);
+    auto put = [](const jobj& o, double x, double y, double z) {
+        auto* p = jrt::field<V>(o);
+        p->f_x__I = int32_t(std::lround(x)); p->f_y__I = int32_t(std::lround(y)); p->f_z__I = int32_t(std::lround(z));
+    };
+    put(pos, target[0] - look[0], target[1] - look[1], target[2] - look[2]);
+    put(dir, look[0], look[1], look[2]);
+    put(upo, up[0], up[1], up[2]);
+    jrt::field<j_com_mascotcapsule_micro3d_v3_AffineTrans>(self->f_a__LAffineTrans)->m_lookAt__LVector3DLVector3DLVector3D_V(pos, dir, upo);
 }

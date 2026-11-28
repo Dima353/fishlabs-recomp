@@ -14,9 +14,9 @@ namespace app {
 namespace {
 
 // The pad layout shared by the three games (docs/CONTROLS.md): A / ZR fire, X / ZL the second weapon
-// (1), Y the autopilot (9), L auto fire (7), R / L3 boost (3), the right stick the views (left '*',
-// right '#', down / R3 the rear view 0), Start the game's menu. It fits the Vita's buttons (no
-// ZL / ZR / L3 / R3 needed); Select departs from a station (menu_input.hpp).
+// (1), Y the autopilot (9), L auto fire (7), R / L3 boost (3), the right stick the camera in flight
+// (app/steer.hpp; off flight left '*', right '#', down 0), R3 the rear view 0, Start the game's menu.
+// It fits the Vita's buttons but for 0 in flight (R3); Select departs from a station (menu_input.hpp).
 const Bind PAD[] = {
     {PAD_UP, {KEY_UP}}, {PAD_DOWN, {KEY_DOWN}}, {PAD_LEFT, {KEY_LEFT}}, {PAD_RIGHT, {KEY_RIGHT}},
     {PAD_LS_UP, {KEY_UP}}, {PAD_LS_DOWN, {KEY_DOWN}}, {PAD_LS_LEFT, {KEY_LEFT}}, {PAD_LS_RIGHT, {KEY_RIGHT}},
@@ -115,4 +115,50 @@ void jhook::j_dr__m_d__I_V(j_dr* self, int32_t dt) {
 }
 void jhook::j_dr__m_e__I_V(j_dr* self, int32_t dt) {
     self->m_e__I_V_orig(steer_dt(dt, app::steer_axis(app::KEY_UP, app::KEY_DOWN)));
+}
+
+// ---- Orbit camera (app/steer.hpp, hooks.txt): d.c() is the chase camera, as DEEP's ce.a(). Once
+// per d.a(int) (e) it moves its eye c towards the target's matrix times g (by 1/8), looks at the
+// target's matrix times f, builds the frame (d, a, b) from the target's up, shakes c when hit and
+// sets the frame and c on its camera node. With the right stick pushed, the eye and the frame are
+// turned about that look point and set again; c and the rest of d stay the original's.
+void jhook::j_d__m_c___V(j_d* self) {
+    const bool chase = self->f_e__Z && self->f_a__Z && !self->f_b__Z && self->f_a__Lar && self->f_c__Lar;
+    self->m_c___V_orig();
+    if (!chase || !self->f_b__Lcy || !self->f_a__Lcy || !self->f_d__Lcy || !self->f_c__Lcy || !self->f_f__Lcy) return;
+    auto* bv = jrt::field<j_cy>(self->f_b__Lcy);
+    auto* av = jrt::field<j_cy>(self->f_a__Lcy);
+    const double s = self->f_c__Z ? -1.0 : 1.0;  // a camera node ba: b was turned round (z back)
+    const double fwd[3] = {s * bv->f_a__I, s * bv->f_b__I, s * bv->f_c__I};
+    const double up[3] = {double(av->f_a__I), double(av->f_b__I), double(av->f_c__I)};
+    double q[3][3];
+    if (!app::orbit_rotation(fwd, up, 1, q)) return;
+    static jobj t, d, a, b, e;
+    if (!t) {
+        j_cy::jclinit();
+        t = jrt::make<j_cy>(); d = jrt::make<j_cy>(); a = jrt::make<j_cy>(); b = jrt::make<j_cy>(); e = jrt::make<j_cy>();
+    }
+    jobj m = jrt::field<j_ar>(self->f_a__Lar)->m_b___Ldl();
+    if (!m) return;
+    auto* tv = jrt::field<j_cy>(jrt::field<j_dl>(m)->m_b__LcyLcy_Lcy(self->f_f__Lcy, t));
+    auto* cv = jrt::field<j_cy>(self->f_c__Lcy);
+    auto put = [&](const jobj& o, const double* x) {
+        auto* p = jrt::field<j_cy>(o);
+        p->f_a__I = int32_t(std::lround(x[0])); p->f_b__I = int32_t(std::lround(x[1])); p->f_c__I = int32_t(std::lround(x[2]));
+    };
+    auto turn = [&](j_cy* src, const jobj& dst) {
+        double x[3] = {double(src->f_a__I), double(src->f_b__I), double(src->f_c__I)};
+        app::orbit_apply(q, x);
+        put(dst, x);
+    };
+    double off[3] = {double(cv->f_a__I) - tv->f_a__I, double(cv->f_b__I) - tv->f_b__I, double(cv->f_c__I) - tv->f_c__I};
+    app::orbit_apply(q, off);
+    const double eye[3] = {tv->f_a__I + off[0], tv->f_b__I + off[1], tv->f_c__I + off[2]};
+    put(e, eye);
+    turn(jrt::field<j_cy>(self->f_d__Lcy), d);
+    turn(av, a);
+    turn(bv, b);
+    auto* cam = jrt::field<j_ar>(self->f_c__Lar);
+    cam->m_a__LcyLcyLcy_V(d, a, b);
+    cam->m_b__Lcy_V(e);
 }

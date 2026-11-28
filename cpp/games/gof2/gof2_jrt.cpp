@@ -10,6 +10,8 @@
 #include "micro3d/graphics3d.hpp"
 #include "classes.hpp"
 
+#include <algorithm>
+#include <climits>
 #include <cmath>
 #include <unordered_map>
 
@@ -147,6 +149,24 @@ void j_bz__m_b___V(j_bz* self) {
     jrt::field<j_com_mascotcapsule_micro3d_v3_Graphics3D>(j_dd::f_a__LGraphics3D)
         ->m_renderFigure__LFigureIILFigureLayoutLEffect3D_V(self->f_a__LFigure, 0, 0, self->f_a__LFigureLayout,
                                                           self->f_b__LEffect3D ? self->f_b__LEffect3D : j_bz::f_a__LEffect3D);
+}
+
+// Engine trail (ac.b: the ribbon of a ship's last positions, ac.c the world corners, width +-ac.a
+// along x). A ship hanging still (the opening's pirates, "engines switched off") keeps a stub of a
+// few hundred units bobbing up and down through its hull; the stub is not drawn. Ships in flight
+// always trail far longer (1600..7700), so only hanging ships lose it.
+void j_ac__m_b___V(j_ac* self) {
+    if (self->f_c__AI) {
+        const auto& c = jrt::array<int32_t>(self->f_c__AI)->v;
+        int32_t lo[3] = {INT32_MAX, INT32_MAX, INT32_MAX}, hi[3] = {INT32_MIN, INT32_MIN, INT32_MIN};
+        for (size_t i = 0; i + 2 < c.size(); i += 3)
+            for (int k = 0; k < 3; ++k) { lo[k] = std::min(lo[k], c[i + k]); hi[k] = std::max(hi[k], c[i + k]); }
+        const int64_t dx = std::max<int64_t>(0, int64_t(hi[0]) - lo[0] - 2 * int64_t(self->f_a__I));
+        const int64_t dy = int64_t(hi[1]) - lo[1], dz = int64_t(hi[2]) - lo[2];
+        constexpr int64_t kMinTrail = 400;  // the opening's hanging pirates: 190..305
+        if (std::max(dx, std::max(dy, dz)) < kMinTrail) return;
+    }
+    self->m_b___V_orig();
 }
 
 } // namespace jhook
