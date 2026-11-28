@@ -141,6 +141,7 @@ if(FL_GL_SHADERS)
     target_compile_definitions(fishlabs_app PUBLIC FL_GL_SHADERS=1)
 endif()
 if(VITA)
+    target_sources(fishlabs_app PRIVATE app/touch_vita.cpp)
     target_link_libraries(fishlabs_app PUBLIC ${FL_SDL} vitaGL vitashark SceShaccCgExt mathneon taihen_stub
         SceShaccCg_stub SceKernelDmacMgr_stub SceAppMgr_stub SceCommonDialog_stub SceGxm_stub SceDisplay_stub
         SceCtrl_stub SceTouch_stub SceAudio_stub SceHid_stub SceMotion_stub SceSysmodule_stub SceIme_stub

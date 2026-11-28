@@ -16,6 +16,9 @@
 #include "app/settings.hpp"
 #include "app/steer.hpp"
 #include "app/text_input.hpp"
+#if FL_VITA
+#include "app/touch_vita.hpp"
+#endif
 #include "audio/mixer.hpp"
 #include "jrt/lib.hpp"
 #include "micro3d/graphics3d.hpp"
@@ -985,6 +988,10 @@ int main(int argc, char** argv) {
         if (!app::console_running()) break;
         // Through the router, as SDL pads.
         app::console_poll([](void* r, int pad, bool down) { static_cast<decltype(input)*>(r)->pad(pad, down); }, &input);
+#endif
+#if FL_VITA
+        // The touch panel's corners: a pad of their own (-2), so the buttons and the panel add up.
+        app::touch_poll([](void* f, int in, bool down) { (*static_cast<decltype(pad_from)*>(f))(SDL_JoystickID(-2), in, down); }, &pad_from);
 #endif
         SDL_Event e;
         while (SDL_PollEvent(&e)) {

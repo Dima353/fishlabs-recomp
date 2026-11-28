@@ -9,6 +9,9 @@
 #include "app/rumble.hpp"
 #include "app/settings.hpp"
 #include "app/steer.hpp"
+#if FL_VITA
+#include "app/touch_vita.hpp"
+#endif
 #include "audio/mixer.hpp"
 #include "jrt/lib.hpp"
 #include "micro3d/graphics3d.hpp"
@@ -103,6 +106,9 @@ void register_port_options() {
     }
     // Analog steering: stick / mouse sensitivity, or Off for the original on / off feel (steer.cpp).
     register_steer_option();
+#if FL_VITA
+    register_touch_option();  // the rear / front panel as L2 / R2 / L3 / R3 (touch_vita.cpp)
+#endif
     // ---- graphics
     settings::add(in("graphics", {"look", "Graphics", "Графика",
                                   {{"enhanced", "Enhanced", "Улучшенная", ""}, {"original", "Original", "Оригинал", ""}}, "enhanced",

@@ -3,6 +3,9 @@
 
 #include "app/app.hpp"
 #include "app/platform.hpp"
+#if FL_VITA
+#include "app/touch_vita.hpp"
+#endif
 
 #include <SDL.h>
 
@@ -37,8 +40,8 @@ ButtonStyle initial_style() {
 
 bool pad_input_exists(int input) {
 #if FL_VITA
-    // No triggers or stick clicks on the Vita.
-    if (input == PAD_ZL || input == PAD_ZR || input == PAD_L3 || input == PAD_R3) return false;
+    // No triggers or stick clicks on the Vita: only the touch panel's corners, when one is chosen.
+    if ((input == PAD_ZL || input == PAD_ZR || input == PAD_L3 || input == PAD_R3) && !touch_buttons_on()) return false;
 #endif
     return input != PAD_GUIDE && input < PAD_LS_UP;
 }

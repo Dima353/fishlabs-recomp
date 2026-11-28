@@ -38,7 +38,7 @@ button (A / ENTER) and the back button (B / ESC).
 ## In flight (no menu on screen): one layout in all three games
 
 The same button does the same thing in every game; where a game lacks the action the button does
-nothing. The layout needs no ZL / ZR / L3 / R3, so the PS Vita has all of it.
+nothing. Everything but R3 has a button on the PS Vita too; there the touch panel stands for L2 / R2 / L3 / R3 (below).
 
 | Button | Action | DEEP | Galaxy on Fire | Galaxy on Fire 2 |
 |--|--|--|--|--|
@@ -54,6 +54,10 @@ nothing. The layout needs no ZL / ZR / L3 / R3, so the PS Vita has all of it.
 | R3, right stick down off flight | rear / front view (0) | 0: front view | 0: rear view | 0: turret / rear view |
 | Start (+) | the game's menu | pause (left soft key) | pause (Clear) | action menu (left soft key) |
 | Select (−) | station: depart / go on (Switch: + departs, − opens the menu: the buttons as they lie) | | dialogues: "Back" (left soft key) | |
+
+PS Vita: the rear touch panel (or the front one, or none: Controls -> Touch panel) is cut into
+four, as in the GTA SA and re3 Vita ports: top left L2 (ZL), top right R2 (ZR), bottom left L3,
+bottom right R3. So R3 (rear view, 0) is a touch at the bottom right.
 
 Button caps: face buttons are round (PlayStation symbols in a disc, A / B / X / Y in a ring); on
 consoles the caps never switch to the keyboard's (Enter / Esc), whatever SDL reports.

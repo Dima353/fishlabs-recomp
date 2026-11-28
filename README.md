@@ -127,7 +127,7 @@ One logic in all three games ([docs/CONTROLS.md](docs/CONTROLS.md)): on every me
 
 Pad buttons by their label (on Switch A is the right button; on Xbox and PlayStation pads, the bottom one). Full tables with what every phone key does in the original: [DEEP](docs/deep/CONTROLS.md), [Galaxy on Fire](docs/gof1/CONTROLS.md), [Galaxy on Fire 2](docs/gof2/CONTROLS.md). The keyboard digits, numpad `*` and `/` (#) work as phone keys.
 
-One layout in flight for all three games (the right stick looks around, the shoulder buttons are auto fire and boost); it needs no ZL / ZR / L3 / R3, so the PS Vita has all of it:
+One layout in flight for all three games (the right stick looks around, the shoulder buttons are auto fire and boost); on the PS Vita the rear touch panel stands for L2 / R2 (top corners) and L3 / R3 (bottom corners); Controls -> Touch panel switches to the front panel or off:
 
 | Action | Pad | Keyboard (DEEP / GoF1 / GoF2) |
 |--|--|--|
