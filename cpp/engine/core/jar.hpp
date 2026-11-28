@@ -12,6 +12,11 @@ using Bytes = std::vector<uint8_t>;
 class Jar {
 public:
     bool open(const std::string& path);
+    // A JAR already in memory (taken over).
+    bool open_memory(Bytes data);
+    // The JAR built into the executable (cmake fl_embed_jar): a 4-byte little-endian size, then
+    // the JAR as one zlib stream.
+    bool open_compressed(const uint8_t* data, size_t size);
     bool has(const std::string& name) const;
     // Raw entry bytes; false if missing or damaged. Names are relative, no leading '/'.
     bool read(const std::string& name, Bytes& out) const;
@@ -21,6 +26,7 @@ public:
     const std::string& error() const { return error_; }
 
 private:
+    bool parse();  // the ZIP directory of data_
     struct Entry { uint32_t local_offset, comp_size, size, crc; uint16_t method, flags; };
     // Per-entry inflate budget: the largest resource in any known JAR is ~120 KiB.
     static constexpr uint32_t kMaxEntry = 16u * 1024 * 1024;

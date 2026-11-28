@@ -10,7 +10,7 @@ cd fishlabs-recomp
 ```
 
 ### Game files
-Build from the same English JARs the games will run from (the README lists the checked files and their names). Put them in one folder, for example `D:\jars`, named `deep_submarine_odyssey.jar`, `galaxy_on_fire_3d.jar` and `galaxy_on_fire_2.jar`; `python -I tools/find_jars.py <folder> --copy D:\jars` finds and renames them. A game whose JAR is missing is not built; without any JAR the build makes the engine preview (`deep`).
+Build from the English JARs (built into the programs, so the games run without them; the README lists the checked files and their names). Put them in one folder, for example `D:\jars`, named `deep_submarine_odyssey.jar`, `galaxy_on_fire_3d.jar` and `galaxy_on_fire_2.jar`; `python -I tools/find_jars.py <folder> --copy D:\jars` finds and renames them. A game whose JAR is missing is not built; without any JAR the build makes the engine preview (`deep`).
 
 ### Build
 Open "x64 Native Tools Command Prompt for VS 2022" in the repository and run:
@@ -22,7 +22,7 @@ cmake --build --preset windows
 SDL2 and zlib are downloaded and linked statically. The programs will be located at `build/windows/deep.exe`, `gof1.exe` and `gof2.exe`.
 
 ### Install
-Put the program and its JAR into one folder, or start it with the folder or the `.jar` as the argument. Saves and `settings.cfg` are written next to the JAR.
+The JAR is built in: run the program from any folder. Saves and `settings.cfg` are written to the working folder. A JAR of the same build in that folder, or a folder or `.jar` given as the argument, replaces the built-in one.
 
 ### Notes
 - Music: `-DFL_FULL_BUILD=ON` downloads GeneralUser GS once and builds the SoundFont subset into the games (needs ffmpeg; [soundfont.md](soundfont.md)). Without it, MIDI needs a `.sf2` next to the game.

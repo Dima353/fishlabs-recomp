@@ -18,9 +18,8 @@ a.a(Ljava/lang/String;IIIZZZ)V
 m.c()V            # a tip: the box at the top with an OK row
 bq.c()V           # Info / Yes-No box
 Main/j.a()V       # a medal won
-# The station (gof2_hints.cpp): its list stays open, Select departs.
-Main/p.a(I)V      # frame: the station's main screen marked for the button layout, no "Menu" label
-Main/p.b(I)V      # key: the left soft key no longer closes the station's list
+# The station (gof2_hints.cpp): its main screen marked for the button layout (Select departs).
+Main/p.a(I)V
 # Tabs: L / R (Q / E) switch them (gof2_hints.cpp).
 Main/i.k()V
 Main/h.k()V

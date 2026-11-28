@@ -2,7 +2,7 @@
 
 All targets share the engine, the display list and one front end (`cpp/app/main.cpp`). Only the GL path and the packaging differ.
 
-| Platform | GL path | Package | Data folder (JAR + saves) | Status |
+| Platform | GL path | Package | Data folder (saves, optional JAR) | Status |
 |--|--|--|--|--|
 | Windows x64 | fixed-function GL 1.1 (opengl32) | `deep.exe`, static SDL2/zlib | folder given on the command line, or the current folder | builds, snapshots checked |
 | Linux x86_64 | fixed-function GL | `deep` (system SDL2) | same | builds |
@@ -16,7 +16,7 @@ Build: `tools/build_all.sh [out]` in WSL `Ubuntu-24.04-heroeslore` (Linux, Switc
 
 The GLSL backend also runs on desktop GL 2.0 (`-DFL_GL_SHADERS=ON`). On Windows its frame matches the fixed-function one, so the Switch/PortMaster shader path can be checked without a console.
 
-The JAR has a fixed name in the data folder, the same English JAR the port is built from (`GameInfo::jar_name`): `deep_submarine_odyssey.jar`, `galaxy_on_fire_3d.jar`, `galaxy_on_fire_2.jar`. Its manifest is still checked (`MIDlet-1` names `DeepMIDlet`, `GOFMIDlet`, `GOF2MIDlet`, in any package, and the classes match the build): a JSR-184 edition (only `.m3g` files, no `.mbac`) or another build is refused with a message naming it, and a JAR of the game under another name gets a message saying what to rename it to. A `.jar` given on the command line is taken as it is. The Russian texts are built into the executable (`cpp/lang/<id>/`, [PORT_MENU.md](PORT_MENU.md)). The languages are read from the text of the `.lang` files (Cyrillic or Latin, then the folder or the accented letters), not from the folder names: GoF2's English text sits in `data/lang/ru`.
+The JAR the port is built from is built into the program (compressed, `cpp/CMakeLists.txt` `fl_embed_jar`, read from memory: `deep::Jar::open_compressed`), so the data folder only needs to exist for saves. A JAR on disk replaces it, and only the same build is accepted: the translated code and the port's own texts and art (`fl_lang_packs`) come from the build's JAR. On disk it has a fixed name in the data folder (`GameInfo::jar_name`): `deep_submarine_odyssey.jar`, `galaxy_on_fire_3d.jar`, `galaxy_on_fire_2.jar`. Its manifest is still checked (`MIDlet-1` names `DeepMIDlet`, `GOFMIDlet`, `GOF2MIDlet`, in any package, and the classes match the build): a JSR-184 edition (only `.m3g` files, no `.mbac`) or another build is refused with a message naming it, and a JAR of the game under another name gets a message saying what to rename it to. A `.jar` given on the command line is taken as it is. The Russian texts are built into the executable (`cpp/lang/<id>/`, [PORT_MENU.md](PORT_MENU.md)). The languages are read from the text of the `.lang` files (Cyrillic or Latin, then the folder or the accented letters), not from the folder names: GoF2's English text sits in `data/lang/ru`.
 
 Titles everywhere (window, NACP, PARAM.SFO, SMDH, port.json, PortMaster launcher): Deep 3D Submarine Odyssey, Galaxy on Fire, Galaxy on Fire 2. The Vita bubbles are Deep_j2me, GoF1_j2me, GoF2_j2me (other Vita ports of these games are installed under the usual names).
 
@@ -50,7 +50,7 @@ Both draw the display list with their own GPU API (`engine/gfx/console_backend.h
 - **Rate.** The screens are drawn at 30 frames per second (PSP: every second vblank; 3DS: `C3D_FrameRate(30)`). The game reports 60 Hz to the frame pacing (`midlet_game.cpp`), so it makes one game frame per drawn frame, dt about 33 ms; the logic is time based (docs/deep/TIMING.md).
 - **Audio** (`FL_LOW_POWER`): the mixer at 22 050 Hz with 24 synth voices instead of 48 kHz and 64. SDL converts to the device.
 - **Threads.** Java thread stacks are 512 KB (`FL_THREAD_STACK_DEFAULT_KB`; 8 MB elsewhere); main thread 512 KB on both. PSP: FPU exceptions off in every thread (Java's 1/0 is infinity), heap = all user memory but 4 MB (stacks come from the kernel partition), 333 MHz. 3DS: New 3DS speed-up, audio thread up to 80 % of the system core, linear heap 12 MB.
-- **Data.** PSP: the JAR next to `EBOOT.PBP` (under the game's fixed name, above); `log.txt` and saves there too. 3DS: `sdmc:/3ds/deep/`, shared by the `.3dsx` and the `.cia` (the `.cia` carries no game files). Both log heap use every 10 s to `log.txt` (`memory: heap ... KB in use, ... KB free`).
+- **Data.** PSP: the folder of `EBOOT.PBP` (a JAR there under the game's fixed name, above, replaces the built-in one); `log.txt` and saves there too. 3DS: `sdmc:/3ds/deep/`, shared by the `.3dsx` and the `.cia` (the `.cia` carries no game files). Both log heap use every 10 s to `log.txt` (`memory: heap ... KB in use, ... KB free`).
 - **Art.** Drawn at configure time from the build's JAR by `tools/make_art.py` (the logo and phone icon from the JAR on a gradient of the port's own) into `<build>/art/<game>/`: Switch icon, Vita icon0 / LiveArea, PSP ICON0 / PIC1, 3DS icon and banner, PortMaster screenshot. Local files in `cpp/assets/<platform>/<game>/` win; without a JAR the 3DS gets the plain gradient in `cpp/dist/3ds/`.
 
 ### Memory (measured 2026-11-15)

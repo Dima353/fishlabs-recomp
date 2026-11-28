@@ -1,0 +1,7 @@
+.section .rodata.fl_jar,"a",%progbits
+.balign 16
+.global fl_jar_start
+fl_jar_start:
+.incbin "@FL_EMBED_JAR_ZLIB@"
+.global fl_jar_end
+fl_jar_end:

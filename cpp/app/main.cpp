@@ -138,6 +138,12 @@ bool find_jar(const std::string& dir, const char* midlet, deep::Jar& jar, std::s
     return false;
 }
 
+}  // namespace
+namespace app {
+bool embedded_jar(const uint8_t** data, size_t* size);  // <build>/embedded/<id>/embedded_jar.cpp
+}  // namespace app
+namespace {
+
 // A JAR in `dir` of this game under another name than GameInfo::jar_name (to say what to rename,
 // or why it would not do): the right build first, else an M3G edition or another build.
 std::string misnamed_jar(const std::string& dir, const char* midlet, JarKind& kind) {
@@ -517,7 +523,9 @@ int main(int argc, char** argv) {
     // The port's own messages before a game language is known: the system's language.
     app::settings::set_ui_lang(app::system_language() == "ru" ? "ru" : "en");
     // One JAR: the one given on the command line, else <dir>/<GameInfo::jar_name> (the same English
-    // JAR the port is built from; the Russian texts are built in).
+    // JAR the port is built from; the Russian texts are built in), else the one built into the
+    // executable (cmake fl_embed_jar). A JAR on disk replaces the built-in one, but only the same
+    // build passes jar_kind: the translated code and the port's own texts and art come from it.
     auto open_jar = [&](const std::string& p) {
         jar_path = p;
         if (!jar.open(p)) return false;
@@ -540,6 +548,25 @@ int main(int argc, char** argv) {
     } else {
         found = find_jar(dir, info.midlet, jar, jar_path, m3g, other);
     }
+    // No JAR on disk for this game (none, or another build / edition / name next to it): the
+    // built-in one, read from memory. A JAR given on the command line is not replaced.
+    const bool jar_arg = dir.size() > 4 && dir.compare(dir.size() - 4, 4, ".jar") == 0;
+    bool built_in = false;
+    if (!found && !jar_arg) {
+        const uint8_t* data = nullptr;
+        size_t size = 0;
+        if (app::embedded_jar(&data, &size)) {
+            if (jar.open_compressed(data, size) && jar_kind(jar, info.midlet) == JarKind::Game) {
+                if (!m3g.empty() || !other.empty() || !misnamed.empty())
+                    std::printf("jar: %s not used (another build, edition or name), the built-in JAR instead\n",
+                                (!m3g.empty() ? m3g : !other.empty() ? other : misnamed).c_str());
+                found = built_in = true;
+                jar_path.clear();
+            } else {
+                std::printf("jar: built-in JAR unusable: %s\n", jar.error().empty() ? "not this build" : jar.error().c_str());
+            }
+        }
+    }
     if (!found) {
         auto file = [](const std::string& p) { return p.substr(p.find_last_of("/\\") + 1); };
         if (!m3g.empty()) fatal_screen(app::msg(app::Msg::M3gJar, info.title, file(m3g)));
@@ -552,14 +579,15 @@ int main(int argc, char** argv) {
     }
     // Port settings and the game's languages (its own text and the built-in Russian).
     app::settings::load();
-    app::languages_init(jar_path, jar);
+    app::languages_init(built_in ? std::string("(built in)") : jar_path, jar);
     if (info.register_options) info.register_options();  // first in their sections
     app::register_port_options();
     // Sound first: the MIDlet may start its music in startApp.
     {
         std::vector<std::string> dirs;
+        // The JAR's folder (a built-in JAR has none: the data folder below).
         const size_t slash = jar_path.find_last_of("/\\");
-        dirs.push_back(slash == std::string::npos ? std::string() : jar_path.substr(0, slash + 1));
+        if (!built_in) dirs.push_back(slash == std::string::npos ? std::string() : jar_path.substr(0, slash + 1));
         if (const char* d = std::getenv("FL_SAVE_DIR")) dirs.push_back(std::string(d) + "/");
         if (!dir.empty() && (dir.back() == '/' || dir.back() == '\\')) dirs.push_back(dir);
         app::audio_open(dirs);
@@ -662,7 +690,7 @@ int main(int argc, char** argv) {
     for (int i = 0; i < SDL_NumJoysticks(); ++i)
         if (SDL_IsGameController(i)) { pad_used(SDL_JoystickGetDeviceInstanceID(i)); break; }
 #endif
-    std::printf("%s: %s, renderer %s, canvas %dx%d\n", info.title, jar_path.c_str(), Renderer::name(), app::canvas_w(), app::canvas_h());
+    std::printf("%s: %s, renderer %s, canvas %dx%d\n", info.title, built_in ? "built-in JAR" : jar_path.c_str(), Renderer::name(), app::canvas_w(), app::canvas_h());
     // The game paces its frames to the screen (midlet_game.cpp); the window may change screens.
     int display_hz = 0;
     auto check_display = [&] {

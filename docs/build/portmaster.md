@@ -17,7 +17,7 @@ sudo sh tools/make_portmaster_sysroot.sh $HOME/arm64-sysroot
 ```
 
 ### Game files
-Build from the same English JARs the games will run from (the README lists the checked files and their names). Put them in one folder, for example `~/jars`, named `deep_submarine_odyssey.jar`, `galaxy_on_fire_3d.jar` and `galaxy_on_fire_2.jar`; `python3 -I tools/find_jars.py <folder> --copy ~/jars` finds and renames them. A game whose JAR is missing is not built; without any JAR the build makes the engine preview (`deep`).
+Build from the English JARs (built into the programs, so the games run without them; the README lists the checked files and their names). Put them in one folder, for example `~/jars`, named `deep_submarine_odyssey.jar`, `galaxy_on_fire_3d.jar` and `galaxy_on_fire_2.jar`; `python3 -I tools/find_jars.py <folder> --copy ~/jars` finds and renames them. A game whose JAR is missing is not built; without any JAR the build makes the engine preview (`deep`).
 
 ### Build
 ```bash
@@ -34,7 +34,7 @@ The cross build runs in an `ubuntu:22.04` container. The packages will be locate
 
 ### Install
 1. Unzip the package into the `ports/` folder of the SD card.
-2. Put the JAR into `ports/deep/`, `ports/gof1/` or `ports/gof2/`. Saves and `settings.cfg` go there too.
+2. The JAR is built in. Saves go to `ports/deep/`, `ports/gof1/` or `ports/gof2/` (a JAR of the same build there replaces the built-in one); saves and `settings.cfg` go there too.
 
 ### Notes
 - Music: the container has no ffmpeg, so make the SoundFont subset once on the host first (below). Without it, MIDI needs a `.sf2` next to the game.

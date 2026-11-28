@@ -1,6 +1,7 @@
 #include "app/menu_input.hpp"
 
 #include "app/app.hpp"
+#include "app/platform.hpp"
 
 #include <SDL.h>
 
@@ -253,14 +254,18 @@ int menu_back_key() {
     return recent(g_back_left_ms) ? KEY_SOFT_LEFT : KEY_SOFT_RIGHT;
 }
 
+// A station: Select departs (the right soft key), Start opens the menu (the left one). On the
+// Switch the two swap, as "-" lies left and "+" right: "-" the menu, "+" departs.
+constexpr bool kStationSwap = FL_SWITCH;
+
 int menu_select_key() {
     std::lock_guard<std::mutex> lock(g_mutex);
-    return station() ? KEY_SOFT_RIGHT : 0;
+    return station() ? (kStationSwap ? KEY_SOFT_LEFT : KEY_SOFT_RIGHT) : 0;
 }
 
 int menu_start_key() {
     std::lock_guard<std::mutex> lock(g_mutex);
-    if (station()) return KEY_SOFT_LEFT;
+    if (station()) return kStationSwap ? KEY_SOFT_RIGHT : KEY_SOFT_LEFT;
     if (recent(g_step_ms) && !recent(g_popup_ms)) {
         if (const int k = labelled_confirm()) return k;  // GoF1's station: "Дальше"
     }
@@ -279,7 +284,7 @@ std::u16string menu_bar_labels() {
 int menu_soft_role(int phone_key) {
     if (phone_key != KEY_SOFT_LEFT && phone_key != KEY_SOFT_RIGHT) return 0;
     std::lock_guard<std::mutex> lock(g_mutex);
-    if (station()) return phone_key == KEY_SOFT_RIGHT ? 4 : 3;
+    if (station()) return (phone_key == KEY_SOFT_RIGHT) != kStationSwap ? 4 : 3;  // 4: Select's cap, 3: Start's
     if (phone_key == KEY_SOFT_LEFT && recent(g_fire_ms) && !recent(g_popup_ms) && !g_left.empty()) return 3;
     if (recent(g_step_ms) && !recent(g_popup_ms) && phone_key == labelled_confirm()) return 3;
     // A details label ("Сведения", "Информация"): Start presses it (menu_start_key), so its cap is Start's.

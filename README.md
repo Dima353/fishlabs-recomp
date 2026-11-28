@@ -2,7 +2,7 @@
 
 [![Build](https://github.com/Dima353/fishlabs-recomp/actions/workflows/build.yml/badge.svg)](https://github.com/Dima353/fishlabs-recomp/actions/workflows/build.yml)
 
-<p align="center"><img src="docs/screenshots/gof2-menu.png" width="640"></p>
+<p align="center"><img src="docs/screenshots/fishlabs-logo.png" width="200"></p>
 
 ## Intro
 
@@ -20,7 +20,7 @@ Native C++17 ports of three Fishlabs J2ME games, recompiled from the original by
 
 ## Game files
 
-The port needs **one English JAR per game**, the **Mascot Capsule (micro3D) edition** for Sony Ericsson phones, under a fixed name. The same file is used to build the port and to run it:
+The port needs **one English JAR per game**, the **Mascot Capsule (micro3D) edition** for Sony Ericsson phones, under a fixed name. The port is built from it, and the build carries it inside the program: nothing has to be copied next to the game.
 
 | Game | Program | JAR name | Version, `MIDlet-1` class |
 |--|--|--|--|
@@ -57,16 +57,16 @@ A JAR not in the table is fine when its manifest names the same MIDlet class, it
 python -I tools/find_jars.py D:\downloads --copy D:\jars
 ```
 
-The port checks the file it finds: an M3G edition or another build of the game (other classes than the ones the port was translated from) is refused with a message, and a JAR of the game left under another name gets a message saying what to rename it to.
+A JAR next to the game (or given on the command line) replaces the built-in one, but only the same build will do: the game code and the port's own texts and art come from the JAR of the build. The port checks the file it finds: an M3G edition or another build of the game (other classes than the ones the port was translated from) is refused with a message, and a JAR of the game left under another name gets a message saying what to rename it to.
 
 ## Installation
 
 - You **must** own the original J2ME game. There are **no prebuilt releases**: the game logic is translated from your `.jar` while you build, so a build holds the game's code and is not shared. Build the port yourself (below), it takes a few commands.
-- Put the `.jar`, named as above, where the platform expects it:
+- Copy the program to the device. The JAR is built in; the data folder below is made for saves and `settings.cfg` (a JAR of the same build put there replaces the built-in one):
 
-| Platform | Folder for the JAR, saves and `settings.cfg` |
+| Platform | Data folder: saves, `settings.cfg`, optional JAR |
 |--|--|
-| Windows, Linux | next to the program, or pass the folder or the `.jar` on the command line |
+| Windows, Linux | next to the program, or pass a folder or a `.jar` on the command line |
 | Steam Deck | any folder, e.g. `~/Games/fishlabs/`; add the program to Steam as a non-Steam game |
 | Switch | `sdmc:/switch/deep/`, `sdmc:/switch/gof1/`, `sdmc:/switch/gof2/` (the `.nro` anywhere under `sdmc:/switch/`) |
 | PlayStation Vita | `ux0:data/Deep_j2me/`, `ux0:data/GoF1_j2me/`, `ux0:data/GoF2_j2me/` (needs `ur0:data/libshacccg.suprx`) |
@@ -81,10 +81,9 @@ On consoles the log goes to `log.txt` in the same folder.
 ## Screenshots
 
 <p align="center">
-<img src="docs/screenshots/deep-menu.png" width="400">
-<img src="docs/screenshots/deep-station.png" width="400">
-<img src="docs/screenshots/gof1-menu.png" width="400">
-<img src="docs/screenshots/gof2-flight.png" width="400">
+<img src="docs/screenshots/deep-menu.png" width="32%">
+<img src="docs/screenshots/gof1-menu.png" width="32%">
+<img src="docs/screenshots/gof2-menu.png" width="32%">
 </p>
 
 ## Improvements
@@ -117,7 +116,7 @@ The port's own texts (these settings, error messages) are in English and Russian
 
 The 3D models' textures can be replaced with your own pictures at any resolution:
 
-- Put a PNG named after the game's texture into a `textures` folder inside the game's data folder (the folder of the JAR, saves and `settings.cfg`, see Installation): for example `sdmc:/switch/gof2/textures/ships.png` replaces `data/textures/ships.bmp` from the JAR. The names are the `.bmp` files under `data/textures/` in the game's JAR.
+- Put a PNG named after the game's texture into a `textures` folder inside the game's data folder (the folder of saves and `settings.cfg`, see Installation): for example `sdmc:/switch/gof2/textures/ships.png` replaces `data/textures/ships.bmp` from the JAR. The names are the `.bmp` files under `data/textures/` in the game's JAR.
 - Transparent pixels (alpha under 128) stay see-through, as the colour key of the original texture.
 - **Graphics → Texture packs** turns them on and off at once, without a restart; the log names every pack picture it loaded (`texture pack: ...`).
 - Only the textures of 3D models are replaced; interface pictures (HUD, menus, fonts) are not.
@@ -143,7 +142,7 @@ One layout in flight for all three games (the right stick looks around, the shou
 | Left / right view (`*` / `#`); GoF2: skip the opening | right stick left / right | C (cycles) / Q, E / numpad `*` `/` |
 | Rear (front) view (0) | right stick down, R3 | — / C / C |
 | Game menu | Start (+) | Enter |
-| Station: depart / go on | Select (−) | Backspace |
+| Station: depart / go on | Select (−); Switch: + (− opens the station menu) | Backspace |
 
 ## Building from source
 
@@ -153,11 +152,11 @@ Every platform builds the same way:
 2. Clone the repository: `git clone https://github.com/Dima353/fishlabs-recomp.git`.
 3. Put your JARs into one folder under the names in [Game files](#game-files) (`tools/find_jars.py` renames them for you).
 4. Configure with `-DFL_JARS_DIR=<that folder> -DFL_FULL_BUILD=ON` and build. The second option downloads GeneralUser GS once and builds the music SoundFont into the games (needs ffmpeg, [docs/build/soundfont.md](docs/build/soundfont.md)).
-5. Copy the result and the JAR to the device.
+5. Copy the result to the device (the JAR is built in).
 
 After `git pull`, configure again; if a program then crashes at start, delete its build folder (`cpp/build/<preset>` or `build/<preset>`) and build from scratch.
 
-The source is in `cpp/` and builds with CMake presets (`cpp/CMakePresets.json`). `-DFL_JARS_DIR=<folder>` builds every game whose JAR is in that folder under its name (above); one JAR can also be given directly with `-DFL_JAR_DEEP=…`, `-DFL_JAR_GOF1=…`, `-DFL_JAR_GOF2=…`. Build from the same English JAR the game will run from. The classes are translated at configure time into the build folder (never into the source tree), and the shortcut art (Switch icon, Vita LiveArea, PSP and 3DS icons and banner, PortMaster screenshot) is drawn from the JAR's own logo and icon by `tools/make_art.py`. Without any JAR the build makes an engine preview (`deep`, showing models from a JAR given at run time).
+The source is in `cpp/` and builds with CMake presets (`cpp/CMakePresets.json`). `-DFL_JARS_DIR=<folder>` builds every game whose JAR is in that folder under its name (above); one JAR can also be given directly with `-DFL_JAR_DEEP=…`, `-DFL_JAR_GOF1=…`, `-DFL_JAR_GOF2=…`. The JAR is also built into the program, compressed (`tools/embed_jar.py`), so the game runs without it. The classes are translated at configure time into the build folder (never into the source tree), and the shortcut art (Switch icon, Vita LiveArea, PSP and 3DS icons and banner, PortMaster screenshot) is drawn from the JAR's own logo and icon by `tools/make_art.py`. Without any JAR the build makes an engine preview (`deep`, showing models from a JAR given at run time).
 
 <details><summary>Windows</summary>
 

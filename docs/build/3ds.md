@@ -20,7 +20,7 @@ cd fishlabs-recomp
 ```
 
 ### Game files
-Build from the same English JARs the games will run from (the README lists the checked files and their names). Put them in one folder, for example `~/jars`, named `deep_submarine_odyssey.jar`, `galaxy_on_fire_3d.jar` and `galaxy_on_fire_2.jar`; `python3 -I tools/find_jars.py <folder> --copy ~/jars` finds and renames them. A game whose JAR is missing is not built; without any JAR the build makes the engine preview (`deep`).
+Build from the English JARs (built into the programs, so the games run without them; the README lists the checked files and their names). Put them in one folder, for example `~/jars`, named `deep_submarine_odyssey.jar`, `galaxy_on_fire_3d.jar` and `galaxy_on_fire_2.jar`; `python3 -I tools/find_jars.py <folder> --copy ~/jars` finds and renames them. A game whose JAR is missing is not built; without any JAR the build makes the engine preview (`deep`).
 
 ### Build
 ```bash
@@ -32,7 +32,7 @@ The programs will be located at `build/3ds/deep.3dsx`, `gof1.3dsx` and `gof2.3ds
 
 ### Install
 1. Copy the `.3dsx` to `sdmc:/3ds/<game>/`, or install the `.cia`.
-2. Put the JAR into `sdmc:/3ds/deep/`, `sdmc:/3ds/gof1/` or `sdmc:/3ds/gof2/` (both packages use the same folder). Saves, `settings.cfg` and `log.txt` go there too.
+2. The JAR is built in. The data folder is `sdmc:/3ds/deep/`, `sdmc:/3ds/gof1/` or `sdmc:/3ds/gof2/` (both packages use the same folder; a JAR of the same build there replaces the built-in one). Saves, `settings.cfg` and `log.txt` go there too.
 
 ### Notes
 - Rendering uses citro3d; a New 3DS is recommended.

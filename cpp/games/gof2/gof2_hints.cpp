@@ -98,11 +98,10 @@ jobj padded(const jobj& s, int w, bool before) {
 
 // ---- the station (Main/p). Its main screen: no sub-screen or box up (Main/p.b(int) reads them in
 // this order: the "as" box, the 6 s arrival, a tip m, then the Hangar / Trade / Map ... flags and the
-// Options page d). There the list (c, open from the start, Main/p.b()) took fire and the left soft key
-// closed it, the right soft key (8192) departs (Main/p.e()) the list open or not. The port keeps the
-// list open and draws no "Menu" label; A picks rows, Select departs (menu_station_screen).
+// Options page d). There the left soft key opens / closes the list (c), fire picks its row and the
+// right soft key (8192) departs (Main/p.e()), the list open or not. Marked as a station screen
+// (menu_station_screen): A fire, B / Start the left soft key ("Menu"), Select departs.
 namespace {
-bool g_station_main = false;  // Main/p.a(int) is drawing the station's main screen
 bool station_main(const j_Main_p* p) {
     return p->f_u__Z && !p->f_a__Las && p->f_e__J >= 6000 && !p->f_m__Z && !p->f_k__Z && !p->f_g__Z && !p->f_h__Z &&
            !p->f_i__Z && !p->f_f__Z && !p->f_j__Z && !p->f_l__Z && !p->f_e__Z && !p->f_d__Z;
@@ -110,25 +109,14 @@ bool station_main(const j_Main_p* p) {
 } // namespace
 
 void jhook::j_Main_p__m_a__I_V(j_Main_p* self, int32_t dt) {
-    g_station_main = station_main(self);
-    if (g_station_main) {
-        self->f_c__Z = 1;  // closed by an older build or a key before this one
-        app::menu_station_screen();
-    }
+    if (station_main(self)) app::menu_station_screen();
     self->m_a__I_V_orig(dt);
-    g_station_main = false;
-}
-
-void jhook::j_Main_p__m_b__I_V(j_Main_p* self, int32_t key) {
-    if (key == 16384 && station_main(self)) return;  // the left soft key: the list stays open
-    self->m_b__I_V_orig(key);
 }
 
 // ---- soft key bar: a.b(left, right, skip icon). The left label is drawn from x = 10, the right
 // one right-aligned at width - 10, both with their bottom at height - 4 in an 11-pixel font.
 void jhook::j_a__m_b__LStringLStringZ_V(jobj left, jobj right, int32_t skip) {
     midp::Graphics& g = screen();
-    if (g_station_main) left = jobj();  // the station's list stays open: no "Menu" (Main/p hooks)
     const int lw = has_text(left) ? app::key_cap(g, app::KEY_SOFT_LEFT, 0, 0, 0, false) : 0;
     const int rw = has_text(right) ? app::key_cap(g, app::KEY_SOFT_RIGHT, 0, 0, 0, false) : 0;
     j_a::m_b__LStringLStringZ_V_orig(padded(left, lw, true), padded(right, rw, false), skip);

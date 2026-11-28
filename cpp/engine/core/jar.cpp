@@ -4,6 +4,7 @@
 #include <cctype>
 #include <cstring>
 #include <new>
+#include <utility>
 #include <zlib.h>
 
 namespace deep {
@@ -23,7 +24,29 @@ bool Jar::open(const std::string& path) {
     size_t got = std::fread(data_.data(), 1, data_.size(), f);
     std::fclose(f);
     if (got != data_.size()) { error_ = "read error"; return false; }
+    return parse();
+}
 
+bool Jar::open_memory(Bytes data) {
+    entries_.clear(); memory_.clear(); order_.clear(); error_.clear();
+    data_ = std::move(data);
+    if (data_.size() <= 22 || data_.size() > 64u * 1024 * 1024) { data_.clear(); error_ = "not a JAR"; return false; }
+    return parse();
+}
+
+bool Jar::open_compressed(const uint8_t* data, size_t size) {
+    if (!data || size < 4) { error_ = "no built-in JAR"; return false; }
+    const uint32_t n = u32(data);
+    if (n <= 22 || n > 64u * 1024 * 1024) { error_ = "bad built-in JAR"; return false; }
+    Bytes out;
+    try { out.resize(n); } catch (const std::bad_alloc&) { error_ = "out of memory"; return false; }
+    uLongf len = n;
+    if (uncompress(out.data(), &len, data + 4, uLong(size - 4)) != Z_OK || len != n) { error_ = "damaged built-in JAR"; return false; }
+    return open_memory(std::move(out));
+}
+
+bool Jar::parse() {
+    const long n = long(data_.size());
     // End of central directory: scan back over a comment of up to 64 KiB.
     long eocd = -1;
     for (long i = n - 22; i >= 0 && i >= n - 22 - 65535; --i)

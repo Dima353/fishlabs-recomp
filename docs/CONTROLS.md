@@ -52,7 +52,7 @@ nothing. The layout needs no ZL / ZR / L3 / R3, so the PS Vita has all of it.
 | Right stick left / right | left / right view (`*` / `#`; again: chase view) | side views | side views | skip the opening |
 | Right stick down, R3 | rear / front view (0) | 0: front view | 0: rear view | 0: turret / rear view |
 | Start (+) | the game's menu | pause (left soft key) | pause (Clear) | action menu (left soft key) |
-| Select (−) | station: depart / go on | | dialogues: "Back" (left soft key) | |
+| Select (−) | station: depart / go on (Switch: + departs, − opens the menu: the buttons as they lie) | | dialogues: "Back" (left soft key) | |
 
 Button caps: face buttons are round (PlayStation symbols in a disc, A / B / X / Y in a ring); on
 consoles the caps never switch to the keyboard's (Enter / Esc), whatever SDL reports.
