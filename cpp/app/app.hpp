@@ -84,6 +84,11 @@ struct GameInfo {
     // releases of the game look alike): English and Russian. Null: nothing added.
     const char* jar_hint_en = nullptr;
     const char* jar_hint_ru = nullptr;
+    // Depth haze (the Graphics option) is on by default. False: off by default. The haze needs
+    // make_sky, a CPU picture of the sky dome made every frame a sky is drawn: DEEP's water, GoF's
+    // space. RallyMaster Pro's sky is open air; there the haze barely shows and cost 40 % of the
+    // race's micro3D time.
+    bool haze_default = true;
 };
 
 class Game {

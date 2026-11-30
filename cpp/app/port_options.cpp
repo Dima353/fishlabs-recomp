@@ -34,6 +34,10 @@ void (*g_draw_hook)() = nullptr;
 std::vector<Choice> on_off() { return {{"on", "On", "Вкл", ""}, {"off", "Off", "Выкл", ""}}; }
 bool on(const std::string& key) { return settings::get(key) != "off"; }  // unset: the default (on)
 
+// The haze option's key: a game whose haze is off by default (GameInfo::haze_default) has its own,
+// as settings.cfg keeps every value, defaults too: an old file's haze=on would stay.
+const char* haze_key() { return game_info().haze_default ? "haze" : "haze_open_air"; }
+
 // Graphics flags from the options: the original look turns every enhancement off.
 void apply_graphics() {
     using G = m3d::Graphics3D;
@@ -44,7 +48,7 @@ void apply_graphics() {
         G::filter_textures = on("filter");
         // The PSP and 3DS renderers have no haze (gu_backend / c3d_backend draw no fog): the option is
         // not offered there and the frame carries none.
-        G::depth_fog = !FL_OWN_GPU && on("haze");
+        G::depth_fog = !FL_OWN_GPU && on(haze_key());
         G::hd_textures = on("textures");
         // The window is made with 4x samples; the option switches them on and off (main.cpp).
         G::msaa_samples = settings::get("msaa") == "off" ? 0 : 4;
@@ -120,7 +124,7 @@ void register_port_options() {
     }
 #if !FL_OWN_GPU
     {
-        Option o{"haze", "Depth haze", "Дымка глубины", on_off(), "on", [](const std::string&) { apply_graphics(); }};
+        Option o{haze_key(), "Depth haze", "Дымка глубины", on_off(), info.haze_default ? "on" : "off", [](const std::string&) { apply_graphics(); }};
         o.enabled = enhanced;
         o.help_en = "Distant 3D fades into the water / space";
         o.help_ru = "Дальнее 3D тает в воде / космосе";

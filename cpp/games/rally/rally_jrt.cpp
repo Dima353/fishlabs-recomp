@@ -10,6 +10,7 @@
 #endif
 
 namespace jrt { void register_game_classes(); extern const unsigned long long game_class_signature; extern const char game_build_version[]; }
+namespace jrt { extern int g_yield_sleeps_upto; }  // lang.cpp: Thread.sleep
 
 namespace {
 // cf.a(int) reads /data/<folder>.lang by bg.v: 0 de, 1 gb, 2 es, 3 fr, 4 it, 5 cz, 6 ru, 7 pl, 8 pt.
@@ -77,6 +78,7 @@ const GameInfo& game_info() {
         i.class_signature = jrt::game_class_signature;
         i.build_version = jrt::game_build_version;
         i.jar_name = "rally_master_pro.jar";
+        i.haze_default = false;  // open air: the haze's sky picture cost 40 % of the race's 3D time
         // Two releases look alike (the "Connected" one has 2 of the 18 track layouts) and the 176 /
         // 128 builds have other classes: say which file.
         i.jar_hint_en = "Needed: the full 240x320 release of RallyMaster Pro 1.0.1, Rally240x320.jar "
@@ -88,6 +90,10 @@ const GameInfo& game_info() {
     return info;
 }
 
-std::unique_ptr<Game> create_game() { return create_midlet_game(&jrt::register_game_classes); }
+std::unique_ptr<Game> create_game() {
+    // The game loop's Thread.sleep(2) takes 0.5 ms (lang.cpp): the race steps by the clock.
+    jrt::g_yield_sleeps_upto = 2;
+    return create_midlet_game(&jrt::register_game_classes);
+}
 
 } // namespace app

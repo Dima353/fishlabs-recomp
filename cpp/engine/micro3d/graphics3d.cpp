@@ -768,7 +768,9 @@ gfx::Vertex Graphics3D::project(const Proj& p, float X, float Y, float Z, float 
 }
 
 void Graphics3D::emit_tri(const gfx::Cmd& st, const gfx::Vertex& a, const gfx::Vertex& b, const gfx::Vertex& c, float key, bool spec) {
-    Pending p;
+    // Built in place: a Pending is about 150 bytes, copied once less per triangle.
+    pending_.emplace_back();
+    Pending& p = pending_.back();
     p.st = st;
     p.st.depth = false;
     p.st.depth_write = false;
@@ -778,17 +780,7 @@ void Graphics3D::emit_tri(const gfx::Cmd& st, const gfx::Vertex& a, const gfx::V
     p.sky = emit_sky_;
     p.spec = spec;
     p.group = group_;
-    pending_.push_back(p);
-}
-
-// All three clip-space vertices past one plane of the view volume (|x|, |y|, |z| <= w): nothing
-// of the triangle can show. depth: the near and far planes too (not with figure_slices, which
-// gives every draw call its own depth range after this).
-static inline bool off_view(const gfx::Vertex& a, const gfx::Vertex& b, const gfx::Vertex& c, bool depth) {
-    auto past = [&](float (*d)(const gfx::Vertex&)) { return d(a) > 0 && d(b) > 0 && d(c) > 0; };
-    return past([](const gfx::Vertex& v) { return v.x - v.w; }) || past([](const gfx::Vertex& v) { return -v.x - v.w; }) ||
-           past([](const gfx::Vertex& v) { return v.y - v.w; }) || past([](const gfx::Vertex& v) { return -v.y - v.w; }) ||
-           (depth && (past([](const gfx::Vertex& v) { return v.z - v.w; }) || past([](const gfx::Vertex& v) { return -v.z - v.w; })));
+    ++deep::prof::g_queued;
 }
 
 static inline uint32_t grey_rgba(float l, uint8_t alpha) {
@@ -837,9 +829,13 @@ void Graphics3D::renderFigure(const FigureM* fm, int x, int y, const FigureLayou
         };
         if (all_past([](const gfx::Vertex& v) { return v.x - v.w; }) || all_past([](const gfx::Vertex& v) { return -v.x - v.w; }) ||
             all_past([](const gfx::Vertex& v) { return v.y - v.w; }) || all_past([](const gfx::Vertex& v) { return -v.y - v.w; }) ||
-            (!figure_slices && (all_past([](const gfx::Vertex& v) { return v.z - v.w; }) || all_past([](const gfx::Vertex& v) { return -v.z - v.w; }))))
+            (!figure_slices && (all_past([](const gfx::Vertex& v) { return v.z - v.w; }) || all_past([](const gfx::Vertex& v) { return -v.z - v.w; })))) {
+            ++deep::prof::g_figures_culled;
             return;
+        }
     }
+    ++deep::prof::g_figures;
+    deep::prof::g_posed += uint32_t(nv);
 
     // Camera-space positions.
     // Kept between figures (figures are drawn from the game thread only, one at a time): no heap
@@ -850,8 +846,13 @@ void Graphics3D::renderFigure(const FigureM* fm, int x, int y, const FigureLayou
     // exact in float), not converted again for every vertex.
     static std::vector<float> cam;
     static std::vector<gfx::Vertex> clip;
+    // Each vertex's side of the view volume, one bit per clip plane it lies past (off_view as
+    // bits: a triangle whose three vertices share a bit is off screen). Tested per triangle with
+    // one AND instead of six comparisons of three vertices.
+    static std::vector<uint8_t> outside;
     cam.resize(nv * 3);
     clip.resize(nv);
+    outside.resize(nv);
     {
         float f[12];
         for (int k = 0; k < 12; ++k) f[k] = (k & 3) == 3 ? float(m[k]) : float(m[k]) / 4096.0f;
@@ -863,9 +864,14 @@ void Graphics3D::renderFigure(const FigureM* fm, int x, int y, const FigureLayou
             cam[i * 3] = cx;
             cam[i * 3 + 1] = cy;
             cam[i * 3 + 2] = cz;
-            clip[i] = project(pr, cx, cy, cz, 0, 0, 0);
+            const gfx::Vertex c = project(pr, cx, cy, cz, 0, 0, 0);
+            clip[i] = c;
+            outside[i] = uint8_t((c.x - c.w > 0) | (-c.x - c.w > 0) << 1 | (c.y - c.w > 0) << 2 | (-c.y - c.w > 0) << 3 |
+                                 (c.z - c.w > 0) << 4 | (-c.z - c.w > 0) << 5);
         }
     }
+    // The near and far planes count too, but not with figure_slices (off_view's depth).
+    const uint8_t planes = figure_slices ? 0x0F : 0x3F;
 
     // Lighting per vertex. As in Abyssal's study: the normal after the bone pose (figure space)
     // against the light direction, light travelling along the vector.
@@ -909,6 +915,12 @@ void Graphics3D::renderFigure(const FigureM* fm, int x, int y, const FigureLayou
     const int pattern = fm->pattern();
     const auto& texs = fm->textures();
     bool any_blended = false;  // pass 0 saw a blended polygon: else pass 1 has nothing to draw
+    // The draw state of the polygon before: neighbours mostly share texture, blend and colour key,
+    // and building the two commands (the clip rectangle, the texture source) for every polygon was
+    // a good part of the time per triangle on the Vita. Rebuilt when any of these changes.
+    gfx::Cmd st, sst;
+    const TextureM* st_tex = nullptr;
+    int st_blend = -1, st_key = -1, st_spec = -1;
     for (int pass = 0; pass < 2; ++pass) {  // opaque first, then blended polygons in order
         if (pass == 1 && !any_blended) break;
         for (const auto* list : {&fig.polygons_c, &fig.polygons_t}) {
@@ -931,17 +943,6 @@ void Graphics3D::renderFigure(const FigureM* fm, int x, int y, const FigureLayou
                     if (p.face >= int(texs.size()) || !texs[size_t(p.face)]) continue;
                     tex = texs[size_t(p.face)];
                 }
-                gfx::Cmd st;
-                st.prim = gfx::Prim::Triangles;
-                st.depth = true;
-                st.depth_write = blend == gfx::Blend::None;
-                st.blend = blend;
-                for (int i = 0; i < 4; ++i) st.clip[i] = target_->clip()[i];
-                if (tex) {
-                    tex->set_filter(filter_textures);
-                    st.tex = p.transparent() ? &tex->keyed() : &tex->opaque();
-                    st.alpha_test = p.transparent();
-                }
                 const bool lighting = !lit.empty() && (p.material & MAT_LIGHTING);
                 const uint8_t alpha = blend == gfx::Blend::Half ? 128 : 255;
                 const float itw = tex ? 1.0f / float(tex->data().width) : 1.0f, ith = tex ? 1.0f / float(tex->data().height) : 1.0f;
@@ -949,13 +950,27 @@ void Graphics3D::renderFigure(const FigureM* fm, int x, int y, const FigureLayou
                 // Colour-keyed polygons get no sphere pass: the extra copy could not cut the
                 // holes of the base texture.
                 const bool spec = sphere && lighting && (p.material & MAT_SPECULAR) && !p.transparent();
-                gfx::Cmd sst = st;
-                if (spec) {
-                    sphere->set_filter(filter_textures);
-                    sst.tex = &sphere->opaque();
-                    sst.alpha_test = false;
-                    sst.blend = blend == gfx::Blend::None ? gfx::Blend::Add : blend;
-                    sst.depth_write = false;
+                if (tex != st_tex || int(blend) != st_blend || int(p.transparent()) != st_key || int(spec) != st_spec) {
+                    st_tex = tex; st_blend = int(blend); st_key = int(p.transparent()); st_spec = int(spec);
+                    st = gfx::Cmd{};
+                    st.prim = gfx::Prim::Triangles;
+                    st.depth = true;
+                    st.depth_write = blend == gfx::Blend::None;
+                    st.blend = blend;
+                    for (int i = 0; i < 4; ++i) st.clip[i] = target_->clip()[i];
+                    if (tex) {
+                        tex->set_filter(filter_textures);
+                        st.tex = p.transparent() ? &tex->keyed() : &tex->opaque();
+                        st.alpha_test = p.transparent();
+                    }
+                    sst = st;
+                    if (spec) {
+                        sphere->set_filter(filter_textures);
+                        sst.tex = &sphere->opaque();
+                        sst.alpha_test = false;
+                        sst.blend = blend == gfx::Blend::None ? gfx::Blend::Add : blend;
+                        sst.depth_write = false;
+                    }
                 }
                 auto vert = [&](int k) {
                     size_t i = size_t(p.idx[k]);
@@ -992,7 +1007,7 @@ void Graphics3D::renderFigure(const FigureM* fm, int x, int y, const FigureLayou
                     // is neither sorted nor sent. RallyMaster Pro's track tiles around the car
                     // left 43 % of their front faces off screen (the Vita: 20-30 ms a frame of
                     // micro3D). Not for a sky dome (make_sky reads every triangle of it).
-                    if (!emit_sky_ && off_view(clip[size_t(p.idx[a])], clip[size_t(p.idx[b])], clip[size_t(p.idx[c])], !figure_slices))
+                    if (!emit_sky_ && (outside[size_t(p.idx[a])] & outside[size_t(p.idx[b])] & outside[size_t(p.idx[c])] & planes))
                         return;
                     const gfx::Vertex va = vert(a), vb = vert(b), vc = vert(c);
                     emit_tri(st, va, vb, vc, key);

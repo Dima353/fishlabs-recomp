@@ -16,6 +16,10 @@ namespace deep::prof {
 // the painter's sort and the display list building of Graphics3D::flush, within Render3D.
 enum Kind { Resource, Image, Texture, Model, Upload, Audio, Save, Render3D, Cover, Sleep, Handoff, Swap, Sort3D, Emit3D, Count };
 
+// micro3D work counts for the console stats: renderFigure calls, those dropped whole by their
+// box, vertices posed (transformed), triangles queued.
+inline std::atomic<uint32_t> g_figures{0}, g_figures_culled{0}, g_posed{0}, g_queued{0};
+
 struct Acc {
     std::atomic<uint64_t> us{0};
     std::atomic<uint32_t> n{0};

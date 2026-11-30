@@ -779,9 +779,19 @@ j_java_lang_Thread::~j_java_lang_Thread() = default;
 void j_java_lang_Thread::m_run___V() {
     if (target) jrt::iface<j_java_lang_Runnable>(target)->m_run___V();
 }
+// Sleeps of up to this many ms take 0.5 ms (the game's choice, set at start; -1: none). RallyMaster
+// Pro sleeps 2 ms a frame to let the phone breathe; its race steps by the clock, not by frames. On
+// the Vita a 2 ms sleep took 2.2 ms of a frame that had 1-2 ms to spare before the screen's next
+// refresh, so the race missed it and ran at 45-50 frames per second. Not a bare yield: in menus
+// the loop goes round several times a frame and would spin.
+namespace jrt { int g_yield_sleeps_upto = -1; }
 void j_java_lang_Thread::m_sleep__J_V(int64_t ms) {
     deep::prof::Scope prof(deep::prof::Sleep);
     jrt::GilRelease release;
+    if (ms > 0 && ms <= jrt::g_yield_sleeps_upto) {
+        std::this_thread::sleep_for(std::chrono::microseconds(500));
+        return;
+    }
     std::this_thread::sleep_for(std::chrono::milliseconds(ms > 0 ? ms : 0));
 }
 void j_java_lang_Thread::m_join___V() {
