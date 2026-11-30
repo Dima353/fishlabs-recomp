@@ -38,10 +38,11 @@ Taken into the port (CMake, FL_JAR_RALLY_HD, rally_hd.inc, rally_sounds.cpp):
 - the 20 sounds, through GameInfo::resource_override, when the Sound option "Co-driver voice" is
   DiRT 3 HD (the default when built in). The game opens its players once; switching while it runs
   gives every player's voice the other clip (audio::Mixer::replace_clip, jrt::media_clip);
-- textur01, textur02 (winter) and skybox as port/textures/<name>.png, made by
-  tools/make_rally_hd.py in the Mascot layout: the texture packs (midp.cpp apply_pack) ask the game
-  for them when the data folder has no <name>.png of the player's own; the Graphics option Texture
-  packs switches them. Track atlases go by 32x32 cells, the sky by whole parts (the dome halves,
+- textur01, textur02 (winter) and skybox, made by tools/make_rally_hd.py in the Mascot layout
+  (<build>/rally_hd/port/textures/<name>.png). Not built in (0.9 MB in every program): a separate
+  texture pack, rally-hd-textures.zip (tools/package_release.py), unpacked by the player into the
+  data folder as textures/<name>.png (midp.cpp apply_pack); the Graphics option Texture packs
+  switches them. Track atlases go by 32x32 cells, the sky by whole parts (the dome halves,
   32-pixel horizon strips); a part keeps the Mascot art where the mod disagrees on what is
   see-through or its colour is far off (moved trees, the car's shadow, night cells).
 Not taken: car textures (the Mascot atlases cars / cars2 pack several cars in another layout), the

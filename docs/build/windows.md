@@ -10,7 +10,7 @@ cd fishlabs-recomp
 ```
 
 ### Game files
-Build from the English JARs (built into the programs, so the games run without them; the README lists the checked files and their names). Put them in one folder, for example `D:\jars`, named `deep_submarine_odyssey.jar`, `galaxy_on_fire_3d.jar`, `galaxy_on_fire_2.jar` and `rally_master_pro.jar` (RallyMaster Pro's English text: also `rally_master_pro_connected.jar`; its HD textures and Russian co-driver: `rally_dirt3_hd.jar`); `python -I tools/find_jars.py <folder> --copy D:\jars` finds and renames them. A game whose JAR is missing is not built; without any JAR the build makes the engine preview (`deep`).
+Build from the English JARs (built into the programs, so the games run without them; the README lists the checked files and their names). Put them in one folder, for example `D:\jars`, named `deep_submarine_odyssey.jar`, `galaxy_on_fire_3d.jar`, `galaxy_on_fire_2.jar` and `rally_master_pro.jar` (RallyMaster Pro's English text: also `rally_master_pro_connected.jar`; its Russian co-driver and HD texture pack: `rally_dirt3_hd.jar`, the pack then in `build/windows/rally_hd/port/textures/`, see the README); `python -I tools/find_jars.py <folder> --copy D:\jars` finds and renames them. A game whose JAR is missing is not built; without any JAR the build makes the engine preview (`deep`).
 
 ### Build
 Open "x64 Native Tools Command Prompt for VS 2022" in the repository and run:

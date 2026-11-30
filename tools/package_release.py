@@ -7,6 +7,9 @@
   portmaster/gof2.zip  the PortMaster package as built (tools/package_portmaster.py)
   psp/gof2.zip         PSP/GAME/GOF2/EBOOT.PBP      (when built)
   3ds/gof2.zip         3ds/gof2/gof2.3dsx, gof2.cia (when built)
+  rally-hd-textures.zip  textures/*.png: RallyMaster Pro's DiRT 3 HD texture pack, for every
+                       platform (unpack into the game's data folder); from a build made with
+                       FL_JAR_RALLY_HD (<build>/rally_hd/port/textures, tools/make_rally_hd.py)
 
 Reads what tools/build_all.sh, tools/package_appimage.sh, tools/build_psp_3ds.sh and the Windows
 build left in <out>; a game missing on a platform is skipped. Usage: package_release.py <out>
@@ -15,7 +18,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-GAMES = ("deep", "gof1", "gof2")
+GAMES = ("deep", "gof1", "gof2", "rally")
 
 
 def pack(dest: Path, files):
@@ -56,6 +59,12 @@ def main():
         if (out / "3ds" / f"{g}.cia").is_file():
             n3ds.append((out / "3ds" / f"{g}.cia", f"{g}.cia"))
         pack(out / "3ds" / f"{g}.zip", n3ds)
+    # The HD texture pack: the same pictures on every platform, from whichever build made them.
+    for build in ("windows", "linux", "vita", "switch"):
+        tex = sorted((out.parent / build / "rally_hd" / "port" / "textures").glob("*.png"))
+        if tex:
+            pack(out / "rally-hd-textures.zip", [(f, f"textures/{f.name}") for f in tex])
+            break
 
 
 if __name__ == "__main__":

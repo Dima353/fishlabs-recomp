@@ -616,8 +616,8 @@ if(FL_JAR_RALLY)
     endif()
     fl_lang_pack_files(rally "${rally_GEN_DIR}")
     # The DiRT 3 HD mod (evrih): its 20 sounds (a Russian co-driver; 16-bit PCM, 8 kHz, the game's
-    # names) and its track and sky textures laid out as the Mascot atlases (tools/make_rally_hd.py,
-    # port/textures/<name>.png), built in as rally_hd.inc (rally_sounds.cpp).
+    # names), built in as rally_hd.inc (rally_sounds.cpp), and its track and sky textures laid out
+    # as the Mascot atlases (tools/make_rally_hd.py, port/textures/<name>.png): a separate pack.
     set(rally_hd "${CMAKE_CURRENT_BINARY_DIR}/rally_hd")
     file(REMOVE_RECURSE "${rally_hd}")
     set(content "")
@@ -631,7 +631,10 @@ if(FL_JAR_RALLY)
         endif()
         set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${FL_JAR_RALLY_HD}"
                      "${CMAKE_CURRENT_SOURCE_DIR}/../tools/make_rally_hd.py")
-        file(GLOB_RECURSE rally_files RELATIVE "${rally_hd}" "${rally_hd}/data/sound/fx/wav/*.wav" "${rally_hd}/port/textures/*.png")
+        # Only the sounds are built in. The textures stay outside, as a texture pack the player
+        # unpacks into the data folder (<data>/textures/<name>.png; tools/package_release.py packs
+        # them as rally-hd-textures.zip from ${rally_hd}/port/textures).
+        file(GLOB_RECURSE rally_files RELATIVE "${rally_hd}" "${rally_hd}/data/sound/fx/wav/*.wav")
         list(SORT rally_files)
         foreach(f IN LISTS rally_files)
             file(READ "${rally_hd}/${f}" hex HEX)

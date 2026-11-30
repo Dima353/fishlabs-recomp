@@ -29,9 +29,11 @@ The port needs **one English JAR per game**, the **Mascot Capsule (micro3D) edit
 | Galaxy on Fire 2 | `gof2` | `galaxy_on_fire_2.jar` | 1.0.3, `Main.GOF2MIDlet` |
 | RallyMaster Pro | `rally` | `rally_master_pro.jar` | 1.0.1, `Main.MainMIDlet` (the full 240x320 release, Russian) |
 | RallyMaster Pro, English text (optional, build time) | `rally` | `rally_master_pro_connected.jar` | 1.0.1, the 240x320 "Connected" release |
-| RallyMaster Pro, HD textures and Russian co-driver (optional, build time) | `rally` | `rally_dirt3_hd.jar` | the "DIRT 3 mobile" HD mod (evrih) |
+| RallyMaster Pro, Russian co-driver and the HD texture pack (optional, build time) | `rally` | `rally_dirt3_hd.jar` | the "DIRT 3 mobile" HD mod (evrih), see [RallyMaster Pro: DiRT 3 HD](#rallymaster-pro-dirt-3-hd) |
 
 **Russian is built into the port.** No Russian J2ME edition was released officially: all Russian texts are fan translations and live in the source tree (`cpp/lang/`). Galaxy on Fire's is the fan translation of a later Symbian build, re-indexed to the J2ME text by `tools/make_gof1_ru.py`. Choose the language in the port settings; a Russian JAR is not needed.
+
+RallyMaster Pro is the other way round: the full 240x320 release with all 18 tracks is Russian, and the English text comes from the shorter "Connected" release (2 tracks, the same texts in the same order). With `rally_master_pro_connected.jar` in the JAR folder at build time both languages are built in; without it the game is Russian only.
 
 ### Checked JAR files
 
@@ -77,11 +79,11 @@ A JAR next to the game (or given on the command line) replaces the built-in one,
 |--|--|
 | Windows, Linux | next to the program, or pass a folder or a `.jar` on the command line |
 | Steam Deck | any folder, e.g. `~/Games/fishlabs/`; add the program to Steam as a non-Steam game |
-| Switch | `sdmc:/switch/deep/`, `sdmc:/switch/gof1/`, `sdmc:/switch/gof2/` (the `.nro` anywhere under `sdmc:/switch/`) |
-| PlayStation Vita | `ux0:data/Deep_j2me/`, `ux0:data/GoF1_j2me/`, `ux0:data/GoF2_j2me/` (needs `ur0:data/libshacccg.suprx`) |
-| PlayStation Portable | next to `EBOOT.PBP` in `PSP/GAME/DEEP/`, `GOF1/`, `GOF2/` (custom firmware) |
-| 3DS | `sdmc:/3ds/deep/`, `sdmc:/3ds/gof1/`, `sdmc:/3ds/gof2/` (the `.3dsx` and the `.cia` use the same folder) |
-| PortMaster | `ports/deep/`, `ports/gof1/`, `ports/gof2/` |
+| Switch | `sdmc:/switch/deep/`, `…/gof1/`, `…/gof2/`, `…/rally/` (the `.nro` anywhere under `sdmc:/switch/`) |
+| PlayStation Vita | `ux0:data/Deep_j2me/`, `GoF1_j2me/`, `GoF2_j2me/`, `Rally_j2me/` (needs `ur0:data/libshacccg.suprx`) |
+| PlayStation Portable | next to `EBOOT.PBP` in `PSP/GAME/DEEP/`, `GOF1/`, `GOF2/`, `RALLY/` (custom firmware) |
+| 3DS | `sdmc:/3ds/deep/`, `…/gof1/`, `…/gof2/`, `…/rally/` (the `.3dsx` and the `.cia` use the same folder) |
+| PortMaster | `ports/deep/`, `ports/gof1/`, `ports/gof2/`, `ports/rally/` |
 
 - Optional: [GeneralUser GS](https://schristiancollins.com/generaluser.php) (`GeneralUser-GS.sf2`) or any `soundfont.sf2` in the same folder replaces the built-in music subset (Windows, Linux, Switch, Vita, PortMaster).
 
@@ -90,9 +92,15 @@ On consoles the log goes to `log.txt` in the same folder.
 ## Screenshots
 
 <p align="center">
-<img src="docs/screenshots/deep-menu.png" width="32%">
-<img src="docs/screenshots/gof1-menu.png" width="32%">
-<img src="docs/screenshots/gof2-menu.png" width="32%">
+<img src="docs/screenshots/deep-menu.png" width="49%">
+<img src="docs/screenshots/gof1-menu.png" width="49%">
+<img src="docs/screenshots/gof2-menu.png" width="49%">
+<img src="docs/screenshots/rally-menu.png" width="49%">
+</p>
+
+<p align="center">
+<img src="docs/screenshots/rally-race.png" width="98%"><br>
+<sub>RallyMaster Pro at 1280x720 with the DiRT 3 HD texture pack</sub>
 </p>
 
 ## Improvements
@@ -102,19 +110,20 @@ On consoles the log goes to `log.txt` in the same folder.
 - 3D drawn with a depth buffer: no holes or parts swapping in the stations and ships as the phone's polygon sorting had
 - Linear texture filtering with clean colour-key edges, MSAA, longer draw distance, depth haze under water (DEEP)
 - Texture packs: the 3D models' textures replaced by your own PNGs at any resolution
-- Gamepad and analog stick support, a camera that orbits the ship on the right stick, one logic for menus in all three games, button icons for keyboard, Xbox, Nintendo and PlayStation pads
+- Gamepad and analog stick support, a camera that orbits the ship on the right stick, analog steering and trigger gas in RallyMaster Pro, one logic for menus in all four games, button icons for keyboard, Xbox, Nintendo and PlayStation pads
 - Rumble with selectable strength
 - Music through a SoundFont (a built-in GeneralUser GS subset, or your own `.sf2`), separate music and effects volume
 - Russian language built in, from the fan translations of the games
+- RallyMaster Pro: English and Russian in one program, the DiRT 3 HD mod's Russian co-driver voice and HD track and sky textures (optional)
 - Platform specific:
-  - PlayStation Vita: 960x544 at 60 FPS
+  - PlayStation Vita: 960x544 at 60 FPS; the rear (or front) touch panel as L2 / R2 / L3 / R3
   - Switch, PortMaster: native resolution of the device
 
 ## Port settings
 
 In each game's own **Options** page (title menu, pause menu, station menu): the page holds four rows, **Sound**, **Controls**, **Graphics** and **Screen**, each opening its section as a page of the game's own menu (the game's own music, vibration and inverted controls are in Sound and Controls); Back returns to the list. settings are saved to `settings.cfg` at once, and every one applies at once, without a restart ([docs/PORT_MENU.md](docs/PORT_MENU.md)).
 
-- Sound: the game's music (and GoF2's sound) level, music and effects volume
+- Sound: the game's music (and GoF2's sound) level, music and effects volume; RallyMaster Pro: co-driver voice (original English or DiRT 3 HD Russian)
 - Controls: the game's vibration, inverted controls (GoF1: auto fire); vibration strength Off / Weak / Medium (default) / Strong, with a test buzz on change; button icons follow the device last used
 - Graphics: original look, texture filtering, depth haze, texture packs, MSAA, draw distance
 - Screen: language (English from the JAR, Russian built in), widescreen or portrait, scale (integer or fit), frame rate
@@ -130,9 +139,31 @@ The 3D models' textures can be replaced with your own pictures at any resolution
 - **Graphics → Texture packs** turns them on and off at once, without a restart; the log names every pack picture it loaded (`texture pack: ...`).
 - Only the textures of 3D models are replaced; interface pictures (HUD, menus, fonts) are not.
 
+### RallyMaster Pro: DiRT 3 HD
+
+"DIRT 3 mobile" (`DiRT3_HD_240x320noks60.jar`) is a fan mod by evrih of RallyMaster Pro's Nokia build: a Russian co-driver, 512x512 track and sky textures, other 3D models. The Nokia build draws with its own engine, so the port does not run it, but takes two things from it when `rally_dirt3_hd.jar` lies in the JAR folder at build time:
+
+- **Sounds** (built into `rally`): the 20 sound effects, with the co-driver's calls in Russian. **Sound → Co-driver voice** switches between them and the original English ones while the game runs (DiRT 3 HD is the default).
+- **Textures** (a separate pack, `rally-hd-textures.zip`): the summer track atlas `textur01`, the winter one `textur02` and the sky `skybox`, redrawn by `tools/make_rally_hd.py` into the layout of the Mascot atlases. Where the mod's picture does not match the original (moved trees, the car's shadow, night cells) the original part is kept. The car textures, the MP3 music, night and the mod's own models are not used.
+
+To install the textures, unpack `rally-hd-textures.zip` into the game's data folder, so that the pictures lie in a `textures` folder there:
+
+| Platform | Texture folder |
+|--|--|
+| Windows, Linux | `textures\` next to `rally.exe` / the AppImage |
+| Switch | `sdmc:/switch/rally/textures/` |
+| PlayStation Vita | `ux0:data/Rally_j2me/textures/` |
+| PlayStation Portable | `PSP/GAME/RALLY/textures/` |
+| 3DS | `sdmc:/3ds/rally/textures/` |
+| PortMaster | `ports/rally/textures/` |
+
+**Graphics → Texture packs** turns them on and off. Without the folder the game has its original 128x128 textures. On the PSP and 3DS the 512x512 pictures cost memory and loading time; leave them out there if the game runs short.
+
+The pack is made at build time from your two JARs (`<build>/rally_hd/port/textures/`); `tools/package_release.py` zips it as `rally-hd-textures.zip`. Like the builds, it is made from game files and is not to be shared.
+
 ## Controls
 
-One logic in all three games ([docs/CONTROLS.md](docs/CONTROLS.md)): on every menu, dialogue and message box A (Enter, a click) confirms and B, Start, Select (Esc, a right click) go back, whichever soft key the screen labels so; the button that opened a menu closes it. In flight each game keeps its own layout (below). Button icons follow the device last used.
+One logic in all four games ([docs/CONTROLS.md](docs/CONTROLS.md)): on every menu, dialogue and message box A (Enter, a click) confirms and B, Start, Select (Esc, a right click) go back, whichever soft key the screen labels so; the button that opened a menu closes it. In flight each game keeps its own layout (below). Button icons follow the device last used.
 
 Pad buttons by their label (on Switch A is the right button; on Xbox and PlayStation pads, the bottom one). Full tables with what every phone key does in the original: [DEEP](docs/deep/CONTROLS.md), [Galaxy on Fire](docs/gof1/CONTROLS.md), [Galaxy on Fire 2](docs/gof2/CONTROLS.md). The keyboard digits, numpad `*` and `/` (#) work as phone keys.
 
@@ -154,6 +185,18 @@ One layout in flight for all three games (the right stick looks around, the shou
 | Game menu | Start (+) | Enter |
 | Station: depart / go on | Select (−); Switch: + (− opens the station menu) | Backspace |
 
+RallyMaster Pro ([docs/rally/README.md](docs/rally/README.md)): the left stick steers in proportion to how far it is pushed, the triggers are gas and brake. In the original the car accelerates by itself; in the port it drives on the gas.
+
+| Action | Pad | Keyboard |
+|--|--|--|
+| Steer / move in menus | left stick, d-pad | arrows, WASD |
+| Gas | ZR (Vita: R), d-pad up | Up, W |
+| Brake / reverse | ZL (Vita: L), d-pad down, A | Down, S, Shift, Space |
+| Camera (0) | X, Y, Select, right stick | C |
+| Pause | Start, B | Esc, P |
+| Replay: slow motion (#) | R (not Vita) | numpad `/` |
+| Mini-games (pipes) | the cursor on the left stick, A | arrows, Space, digits |
+
 ## Building from source
 
 Every platform builds the same way:
@@ -166,7 +209,7 @@ Every platform builds the same way:
 
 After `git pull`, configure again; if a program then crashes at start, delete its build folder (`cpp/build/<preset>` or `build/<preset>`) and build from scratch.
 
-The source is in `cpp/` and builds with CMake presets (`cpp/CMakePresets.json`). `-DFL_JARS_DIR=<folder>` builds every game whose JAR is in that folder under its name (above); one JAR can also be given directly with `-DFL_JAR_DEEP=…`, `-DFL_JAR_GOF1=…`, `-DFL_JAR_GOF2=…`. The JAR is also built into the program, compressed (`tools/embed_jar.py`), so the game runs without it. The classes are translated at configure time into the build folder (never into the source tree), and the shortcut art (Switch icon, Vita LiveArea, PSP and 3DS icons and banner, PortMaster screenshot) is drawn from the JAR's own logo and icon by `tools/make_art.py`. Without any JAR the build makes an engine preview (`deep`, showing models from a JAR given at run time).
+The source is in `cpp/` and builds with CMake presets (`cpp/CMakePresets.json`). `-DFL_JARS_DIR=<folder>` builds every game whose JAR is in that folder under its name (above); one JAR can also be given directly with `-DFL_JAR_DEEP=…`, `-DFL_JAR_GOF1=…`, `-DFL_JAR_GOF2=…`, `-DFL_JAR_RALLY=…` (and RallyMaster Pro's optional `-DFL_JAR_RALLY_EN=…` for the English text, `-DFL_JAR_RALLY_HD=…` for the DiRT 3 HD sounds and texture pack). The JAR is also built into the program, compressed (`tools/embed_jar.py`), so the game runs without it. The classes are translated at configure time into the build folder (never into the source tree), and the shortcut art (Switch icon, Vita LiveArea, PSP and 3DS icons and banner, PortMaster screenshot) is drawn from the JAR's own logo and icon by `tools/make_art.py`. Without any JAR the build makes an engine preview (`deep`, showing models from a JAR given at run time).
 
 <details><summary>Windows</summary>
 
@@ -203,12 +246,26 @@ devkitPro (devkitARM, citro3d; makerom and bannertool for the `.cia`), CMake pre
 aarch64 cross compiler in Docker with an Ubuntu 20.04 arm64 sysroot, `tools/build_all.sh`. See [docs/build/portmaster.md](docs/build/portmaster.md).
 </details>
 
-All of Linux, Switch, Vita and PortMaster at once: `tools/build_all.sh [out]`; PSP and 3DS: `tools/build_psp_3ds.sh [out]` (both read `FL_JAR_DEEP`, `FL_JAR_GOF1`, `FL_JAR_GOF2`). `tools/find_jars.py <folder>` prints those variables for the JARs it finds there.
+All of Linux, Switch, Vita and PortMaster at once: `tools/build_all.sh [out]`; Linux AppImages: `tools/package_appimage.sh [out]`; PSP and 3DS: `tools/build_psp_3ds.sh [out]` (all read `FL_JAR_DEEP`, `FL_JAR_GOF1`, `FL_JAR_GOF2`, `FL_JAR_RALLY`, `FL_JAR_RALLY_EN`, `FL_JAR_RALLY_HD`). `tools/find_jars.py <folder>` prints those variables for the JARs it finds there. `tools/package_release.py [out]` then packs one zip per game and platform (`<out>/<platform>/<game>.zip`) and the RallyMaster Pro texture pack (`<out>/rally-hd-textures.zip`).
 
-Example (Windows, the three JARs in `D:\jars`):
+Example (Windows, the JARs in `D:\jars`):
 
 ```powershell
 cmake --preset windows -DFL_JARS_DIR=D:/jars -DFL_FULL_BUILD=ON
+```
+
+```powershell
+cmake --build --preset windows
+```
+
+The programs are in `build\windows\` (`deep.exe`, `gof1.exe`, `gof2.exe`, `rally.exe`); with `rally_dirt3_hd.jar` in the folder the HD textures are in `build\windows\rally_hd\port\textures\`.
+
+Example (WSL Ubuntu, every console):
+
+```bash
+set -a; eval "$(python3 tools/find_jars.py ~/jars)"; set +a
+tools/build_all.sh build/out && tools/package_appimage.sh build/out && tools/build_psp_3ds.sh build/out
+python3 tools/package_release.py build/out
 ```
 
 > :information_source: **Music.** `-DFL_FULL_BUILD=ON` makes the built-in MIDI SoundFont, a subset of GeneralUser GS from a committed note list (no game files needed; Python 3 and ffmpeg): [docs/build/soundfont.md](docs/build/soundfont.md). Without it, MIDI needs a `.sf2` next to the game.
@@ -229,11 +286,12 @@ docs/           formats, platforms, per-game notes, build guides
 
 ## Legal
 
-This project is not affiliated with or endorsed by Fishlabs or the owners of Deep 3D Submarine Odyssey and Galaxy on Fire. It contains no game code or assets, apart from the Russian fan translations (texts and the Cyrillic glyphs of DEEP's font, `cpp/lang/`; the Russian HUD images are drawn from the player's JAR at build time; no Russian edition was released officially): the original `.jar` must be supplied by the player, and the C++ translated from it is generated in your build folder only. The code is published for educational, preservation and interoperability purposes. Do not distribute builds made from a JAR (they contain the translated game code), packages with a `.jar` inside, or the generated sources.
+This project is not affiliated with or endorsed by Fishlabs or the owners of Deep 3D Submarine Odyssey, Galaxy on Fire and RallyMaster Pro, nor with the author of the DiRT 3 HD mod. It contains no game code or assets, apart from the Russian fan translations (texts and the Cyrillic glyphs of DEEP's font, `cpp/lang/`; the Russian HUD images are drawn from the player's JAR at build time; no Russian edition was released officially): the original `.jar` must be supplied by the player, and the C++ translated from it is generated in your build folder only. The code is published for educational, preservation and interoperability purposes. Do not distribute builds made from a JAR (they contain the translated game code), packages with a `.jar` inside, the RallyMaster Pro texture pack, or the generated sources.
 
 ## Credits
 
 - [J2ME-Loader](https://github.com/nikita36078/J2ME-Loader) (Apache-2.0): the micro3D model and action loaders this engine's are ported from
+- evrih, the author of the "DIRT 3 mobile" HD mod of RallyMaster Pro: the Russian co-driver and the HD track and sky textures (taken from the player's copy of the mod at build time)
 - [TinySoundFont](https://github.com/schellingb/TinySoundFont) (MIT) for MIDI
 - [GeneralUser GS](https://schristiancollins.com/generaluser.php) by S. Christian Collins
 - [opencore-amr](https://sourceforge.net/projects/opencore-amr/) (Apache-2.0) for DEEP's AMR-NB sounds

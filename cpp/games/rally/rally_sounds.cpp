@@ -4,13 +4,14 @@
 // data/sound/fx/wav/: the co-driver's calls in Russian (speech_*), collisions, the motor, thunder;
 // 16-bit PCM mono 8 kHz in place of the game's 8-bit ones, under the same names. It also paints the
 // track and sky atlases at 512x512; tools/make_rally_hd.py lays them out as the Mascot build's
-// (port/textures/textur01.png, textur02.png, skybox.png). CMake builds both in from the player's
-// JAR (FL_JAR_RALLY_HD, rally_hd.inc).
+// (textur01.png, textur02.png, skybox.png). CMake builds the sounds in from the player's JAR
+// (FL_JAR_RALLY_HD, rally_hd.inc).
 // - Sounds: the Sound section's "Co-driver voice" picks them. The game makes its players once (at
 //   start); a switch while it runs gives each player's voice the other clip (Mixer::replace_clip).
-// - Textures: the texture packs (midp.cpp apply_pack) ask for port/textures/<name>.png when the
-//   data folder has no <name>.png of the player's own; the Graphics option Texture packs switches
-//   them on and off at once.
+// - Textures: not built in (0.9 MB in every program, PSP and 3DS included). They are a texture
+//   pack, rally-hd-textures.zip (tools/package_release.py): the player unpacks it into the data
+//   folder (<data>/textures/<name>.png, midp.cpp apply_pack); the Graphics option Texture packs
+//   switches them on and off at once. A port/textures/<name>.png built in would still be taken.
 #include "app/app.hpp"
 #include "app/settings.hpp"
 #include "audio/mixer.hpp"
