@@ -122,6 +122,38 @@ else()
     message(STATUS "Embedded SoundFont: none (-DFL_FULL_BUILD=ON makes it, docs/build/soundfont.md); MIDI needs an external .sf2")
 endif()
 
+# A game with its own note list (dist/soundfont/used-notes-<id>.json) embeds its own subset,
+# assets/soundfont/<id>.sf2.zlib, in place of the shared one: RallyMaster Pro's tracks use 30
+# instruments the other three games do not, which would make the shared subset four times larger
+# (16 MB of samples in memory on PSP / 3DS for every game). Only with the shared one present
+# (fishlabs_app's FL_EMBEDDED_SOUNDFONT).
+function(fl_soundfont_sources id out)
+    set(${out} "${FL_SOUNDFONT_SOURCES}" PARENT_SCOPE)
+    set(notes "${CMAKE_CURRENT_SOURCE_DIR}/dist/soundfont/used-notes-${id}.json")
+    if(NOT FL_SOUNDFONT_SOURCES OR NOT EXISTS "${notes}")
+        return()
+    endif()
+    get_filename_component(dir "${FL_SOUNDFONT_ZLIB}" DIRECTORY)
+    set(FL_SOUNDFONT_ZLIB "${dir}/${id}.sf2.zlib")  # shadows the cache entry for configure_file
+    if(FL_FULL_BUILD)
+        fl_full_build_soundfont("${FL_SOUNDFONT_ZLIB}" "${notes}")
+    endif()
+    if(NOT EXISTS "${FL_SOUNDFONT_ZLIB}")
+        message(STATUS "Embedded SoundFont for ${id}: the shared one (no ${FL_SOUNDFONT_ZLIB}); its MIDI lacks instruments")
+        return()
+    endif()
+    if(MSVC)
+        set(src "${CMAKE_CURRENT_BINARY_DIR}/embedded_soundfont_${id}.rc")
+        configure_file(cmake/embedded_soundfont.rc.in "${src}" @ONLY)
+    else()
+        set(src "${CMAKE_CURRENT_BINARY_DIR}/embedded_soundfont_${id}.S")
+        configure_file(cmake/embedded_soundfont.S.in "${src}" @ONLY)
+    endif()
+    set_source_files_properties("${src}" PROPERTIES OBJECT_DEPENDS "${FL_SOUNDFONT_ZLIB}")
+    message(STATUS "Embedded SoundFont for ${id}: ${FL_SOUNDFONT_ZLIB}")
+    set(${out} "${src}" PARENT_SCOPE)
+endfunction()
+
 # ---------------------------------------------------------------- front end
 # PSP and 3DS draw through their own GPU APIs (engine/gfx/console_backend.hpp), the rest through GL.
 if(PSP OR NINTENDO_3DS)
@@ -313,7 +345,8 @@ endfunction()
 function(fl_add_game id title titleid short uid)
     string(TOUPPER "${id}" ID)
     fl_embed_jar(jar_sources ${id} "${FL_JAR_${ID}}")
-    add_executable(${id} ${ARGN} ${FL_SOUNDFONT_SOURCES} ${jar_sources})
+    fl_soundfont_sources(${id} sf2_sources)
+    add_executable(${id} ${ARGN} ${sf2_sources} ${jar_sources})
     target_link_libraries(${id} PRIVATE fishlabs_app)
     if(TARGET SDL2::SDL2main AND NOT FL_PORTMASTER)
         target_link_libraries(${id} PRIVATE SDL2::SDL2main)
@@ -363,8 +396,8 @@ function(fl_add_game id title titleid short uid)
         endif()
         # Other Vita ports of these games are installed under the usual names: the J2ME ports get
         # their own title IDs and names (ux0:data/<name>/, app/platform.hpp fl_data_folder).
-        set(vita_ids deep FLJM00001 gof1 FLJM00002 gof2 FLJM00003)
-        set(vita_names deep Deep_j2me gof1 GoF1_j2me gof2 GoF2_j2me)
+        set(vita_ids deep FLJM00001 gof1 FLJM00002 gof2 FLJM00003 rally FLJM00004)
+        set(vita_names deep Deep_j2me gof1 GoF1_j2me gof2 GoF2_j2me rally Rally_j2me)
         list(FIND vita_ids ${id} k)
         math(EXPR k "${k} + 1")
         list(GET vita_ids ${k} vita_titleid)
@@ -401,8 +434,12 @@ set(FL_JARS_DIR "" CACHE PATH "Folder with deep_submarine_odyssey.jar, galaxy_on
 set(FL_JAR_DEEP "" CACHE FILEPATH "DEEP JAR to translate (empty: FL_JARS_DIR/deep_submarine_odyssey.jar, else the engine preview build)")
 set(FL_JAR_GOF2 "" CACHE FILEPATH "Galaxy on Fire 2 JAR to translate (empty: FL_JARS_DIR/galaxy_on_fire_2.jar, else no gof2 target)")
 set(FL_JAR_GOF1 "" CACHE FILEPATH "Galaxy on Fire 1 JAR to translate (empty: FL_JARS_DIR/galaxy_on_fire_3d.jar, else no gof1 target)")
+set(FL_JAR_RALLY "" CACHE FILEPATH "RallyMaster Pro 240x320 JAR to translate, the full release (empty: FL_JARS_DIR/rally_master_pro.jar, else no rally target)")
+set(FL_JAR_RALLY_EN "" CACHE FILEPATH "RallyMaster Pro Connected JAR: its English text built in (empty: FL_JARS_DIR/rally_master_pro_connected.jar, else Russian only)")
+set(FL_JAR_RALLY_HD "" CACHE FILEPATH "RallyMaster Pro DiRT 3 HD mod JAR: its sounds (Russian co-driver) built in (empty: FL_JARS_DIR/rally_dirt3_hd.jar, else none)")
 if(FL_JARS_DIR)
-    foreach(pair "DEEP;deep_submarine_odyssey.jar" "GOF1;galaxy_on_fire_3d.jar" "GOF2;galaxy_on_fire_2.jar")
+    foreach(pair "DEEP;deep_submarine_odyssey.jar" "GOF1;galaxy_on_fire_3d.jar" "GOF2;galaxy_on_fire_2.jar" "RALLY;rally_master_pro.jar"
+                 "RALLY_EN;rally_master_pro_connected.jar" "RALLY_HD;rally_dirt3_hd.jar")
         list(GET pair 0 g)
         list(GET pair 1 name)
         if(NOT FL_JAR_${g} AND EXISTS "${FL_JARS_DIR}/${name}")
@@ -477,6 +514,12 @@ endfunction()
 # FL_LANG_PACKS and writes <gen dir>/lang_packs.inc (an empty table when there are no files).
 function(fl_lang_packs id gen_dir jar)
     fl_ru_art(${id} "${jar}")
+    fl_lang_pack_files(${id} "${gen_dir}")
+endfunction()
+
+# The files of cpp/lang/<id>/data and <build>/lang/<id>/data as the game's built-in language pack
+# (lang_packs.inc for lang_packs.hpp).
+function(fl_lang_pack_files id gen_dir)
     set(content "")
     set(entries "")
     set(n 0)
@@ -503,7 +546,7 @@ function(fl_lang_packs id gen_dir jar)
     string(APPEND content "static const app::LangPackFile LANG_PACK_FILES[] = {\n${entries}    {-1, nullptr, nullptr, 0},\n};\n")
     file(CONFIGURE OUTPUT "${gen_dir}/lang_packs.inc" CONTENT "${content}" @ONLY)
     target_compile_definitions(${id} PRIVATE FL_LANG_PACKS=1)
-    message(STATUS "${id}: ${n} Russian file(s) built in")
+    message(STATUS "${id}: ${n} language pack file(s) built in")
 endfunction()
 
 # Generated code: labels and variables the bytecode leaves unused.
@@ -553,4 +596,53 @@ if(FL_JAR_GOF1)
     else()
         set_source_files_properties(${gof1_GEN_SOURCES} PROPERTIES COMPILE_OPTIONS "/w;/bigobj")
     endif()
+endif()
+
+# RallyMaster Pro 1.0.1 (Mascot Capsule, the 240x320 build): only from the player's JAR (docs/rally/).
+if(FL_JAR_RALLY)
+    fl_translate(rally "${FL_JAR_RALLY}")
+    fl_add_game(rally "Rally Master Pro" "FLRALLY01" "RALLY" 0xF4D41 games/rally/rally_jrt.cpp games/rally/rally_controls.cpp games/rally/rally_widescreen.cpp games/rally/rally_hints.cpp games/rally/rally_options.cpp games/rally/rally_minigames.cpp games/rally/rally_sounds.cpp
+                ${rally_GEN_SOURCES})
+    target_include_directories(rally PRIVATE "${rally_GEN_DIR}")
+    fl_gen_options(${rally_GEN_SOURCES})
+    # English: the full release holds only Russian (data/ru.lang); the Connected release's
+    # data/gb.lang has the same 193 texts in the same order. Taken from the player's JAR into the
+    # build folder and built in as a language pack (docs/rally/README.md).
+    set(rally_pack "${CMAKE_CURRENT_BINARY_DIR}/lang/rally")
+    file(REMOVE_RECURSE "${rally_pack}/data")
+    if(FL_JAR_RALLY_EN AND EXISTS "${FL_JAR_RALLY_EN}")
+        file(ARCHIVE_EXTRACT INPUT "${FL_JAR_RALLY_EN}" DESTINATION "${rally_pack}" PATTERNS data/gb.lang)
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${FL_JAR_RALLY_EN}")
+    endif()
+    fl_lang_pack_files(rally "${rally_GEN_DIR}")
+    # The DiRT 3 HD mod (evrih): its 20 sounds (a Russian co-driver; 16-bit PCM, 8 kHz, the game's
+    # names) and its track and sky textures laid out as the Mascot atlases (tools/make_rally_hd.py,
+    # port/textures/<name>.png), built in as rally_hd.inc (rally_sounds.cpp).
+    set(rally_hd "${CMAKE_CURRENT_BINARY_DIR}/rally_hd")
+    file(REMOVE_RECURSE "${rally_hd}")
+    set(content "")
+    set(entries "")
+    if(FL_JAR_RALLY_HD AND EXISTS "${FL_JAR_RALLY_HD}")
+        file(ARCHIVE_EXTRACT INPUT "${FL_JAR_RALLY_HD}" DESTINATION "${rally_hd}" PATTERNS "data/sound/fx/wav/*.wav")
+        execute_process(COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/../tools/make_rally_hd.py"
+                                "${FL_JAR_RALLY}" "${FL_JAR_RALLY_HD}" "${rally_hd}/port" RESULT_VARIABLE rc)
+        if(NOT rc EQUAL 0)
+            message(WARNING "make_rally_hd failed: no HD textures built in")
+        endif()
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${FL_JAR_RALLY_HD}"
+                     "${CMAKE_CURRENT_SOURCE_DIR}/../tools/make_rally_hd.py")
+        file(GLOB_RECURSE rally_files RELATIVE "${rally_hd}" "${rally_hd}/data/sound/fx/wav/*.wav" "${rally_hd}/port/textures/*.png")
+        list(SORT rally_files)
+        foreach(f IN LISTS rally_files)
+            file(READ "${rally_hd}/${f}" hex HEX)
+            string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," hex "${hex}")
+            string(MAKE_C_IDENTIFIER "hd_${f}" var)
+            string(APPEND content "static const unsigned char ${var}[] = {${hex}};\n")
+            string(APPEND entries "    {\"${f}\", ${var}, sizeof ${var}},\n")
+        endforeach()
+        list(LENGTH rally_files n)
+        message(STATUS "rally: ${n} DiRT 3 HD file(s) built in")
+    endif()
+    file(CONFIGURE OUTPUT "${rally_GEN_DIR}/rally_hd.inc"
+         CONTENT "${content}static const RallyFile RALLY_HD_FILES[] = {\n${entries}    {nullptr, nullptr, 0},\n};\n" @ONLY)
 endif()

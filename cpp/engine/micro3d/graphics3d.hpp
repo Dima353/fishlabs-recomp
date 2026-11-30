@@ -81,8 +81,13 @@ public:
     // Posed vertices / normals, recomputed by setPosture.
     const std::vector<float>& xyz() const { return xyz_; }
     const std::vector<float>& normals() const { return nrm_; }
+    // The posed vertices' box (min x, y, z, max x, y, z), with them: renderFigure drops a figure
+    // wholly beyond one side of the view before posing its vertices into the camera.
+    const float* box() const { return box_; }
 
 private:
+    void update_box();
+    float box_[6] = {0, 0, 0, 0, 0, 0};
     Figure fig_;
     std::vector<TextureM*> textures_;
     int pattern_ = 0;

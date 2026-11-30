@@ -7,6 +7,9 @@
 #   FL_JAR_DEEP (DEEP JAR to translate into the build; empty: engine preview),
 #   FL_JAR_GOF2 (Galaxy on Fire 2 JAR; empty: no gof2 build).
 #   FL_JAR_GOF1 (Galaxy on Fire 1 JAR; empty: no gof1 build).
+#   FL_JAR_RALLY (RallyMaster Pro full 240x320 JAR; empty: no rally build),
+#   FL_JAR_RALLY_EN (its Connected release: the English text; empty: Russian only),
+#   FL_JAR_RALLY_HD (the DiRT 3 HD mod: sounds and textures; empty: none).
 set -u
 root=${FL_SRC:-$(cd "$(dirname "$(realpath "$0")")/.." && pwd)}
 version=$(sed -n 's/^project(fishlabs-recomp VERSION \([0-9.]*\).*/\1/p' "$root/cpp/CMakeLists.txt")
@@ -21,9 +24,13 @@ gen_args=""
 if [ -n "${FL_JAR_DEEP:-}" ]; then gen_args="-DFL_JAR_DEEP=$(realpath "$FL_JAR_DEEP")"; fi
 if [ -n "${FL_JAR_GOF2:-}" ]; then gen_args="$gen_args -DFL_JAR_GOF2=$(realpath "$FL_JAR_GOF2")"; fi
 if [ -n "${FL_JAR_GOF1:-}" ]; then gen_args="$gen_args -DFL_JAR_GOF1=$(realpath "$FL_JAR_GOF1")"; fi
+if [ -n "${FL_JAR_RALLY:-}" ]; then gen_args="$gen_args -DFL_JAR_RALLY=$(realpath "$FL_JAR_RALLY")"; fi
+if [ -n "${FL_JAR_RALLY_EN:-}" ]; then gen_args="$gen_args -DFL_JAR_RALLY_EN=$(realpath "$FL_JAR_RALLY_EN")"; fi
+if [ -n "${FL_JAR_RALLY_HD:-}" ]; then gen_args="$gen_args -DFL_JAR_RALLY_HD=$(realpath "$FL_JAR_RALLY_HD")"; fi
 games="deep"
 if [ -n "${FL_JAR_GOF2:-}" ]; then games="$games gof2"; fi
 if [ -n "${FL_JAR_GOF1:-}" ]; then games="$games gof1"; fi
+if [ -n "${FL_JAR_RALLY:-}" ]; then games="$games rally"; fi
 mkdir -p "$out/logs"
 results=""
 
@@ -43,7 +50,7 @@ portmaster() {
     mkdir -p "$HOME/.cache/fishlabs-portmaster"
     # The JARs are mounted into the container as /jars/<game>.jar.
     pm_mount=() pm_args=""
-    for g in DEEP GOF1 GOF2; do
+    for g in DEEP GOF1 GOF2 RALLY RALLY_EN RALLY_HD; do
         v="FL_JAR_$g"
         if [ -n "${!v:-}" ]; then
             pm_mount+=(-v "$(realpath "${!v}"):/jars/$g.jar:ro"); pm_args="$pm_args -D$v=/jars/$g.jar"
@@ -59,7 +66,7 @@ portmaster() {
             cmake --preset portmaster '"$pm_args"'
             cmake --build --preset portmaster -j'"$jobs"'
             for g in $PM_GAMES; do
-                case $g in deep) sh="Deep 3D Submarine Odyssey.sh";; gof1) sh="Galaxy on Fire.sh";; gof2) sh="Galaxy on Fire 2.sh";; esac
+                case $g in deep) sh="Deep 3D Submarine Odyssey.sh";; gof1) sh="Galaxy on Fire.sh";; gof2) sh="Galaxy on Fire 2.sh";; rally) sh="Rally Master Pro.sh";; esac
                 python3 ../tools/package_portmaster.py $g "$sh" /tmp/h/fishlabs-portmaster/$g /out/$g-portmaster.zip
             done'
 }

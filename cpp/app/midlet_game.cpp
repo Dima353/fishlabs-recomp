@@ -194,6 +194,7 @@ public:
     // ---- jrt::Host
     bool resource(const std::string& name, std::vector<uint8_t>& out) override {
         deep::prof::Scope prof(deep::prof::Resource);
+        if (game_info().resource_override && game_info().resource_override(name, out)) return true;
         const Language* script = script_language();
         if (script && script->jar != jar_ && game_info().script_resources)
             for (const char* const* p = game_info().script_resources; *p; ++p)

@@ -1,0 +1,28 @@
+{
+  "version": 2,
+  "name": "rally.zip",
+  "items": [
+    "Rally Master Pro.sh",
+    "rally"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "Rally Master Pro",
+    "porter": [
+      "fishlabs-recomp"
+    ],
+    "desc": "Native C++ port of the Fishlabs J2ME rally racing game, rebuilt from the original JAR and drawn in 3D with OpenGL ES.",
+    "inst": "Copy your own English J2ME .jar of the game (1.0.1, the 240x320 build) into ports/rally as rally_master_pro.jar.",
+    "genres": [
+      "racing"
+    ],
+    "image": "screenshot.png",
+    "rtr": false,
+    "exp": false,
+    "runtime": null,
+    "reqs": [],
+    "arch": [
+      "aarch64"
+    ]
+  }
+}

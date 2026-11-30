@@ -274,6 +274,7 @@ static bool library_class(const std::string& name) {
     "java/lang/Object",
     "java/lang/OutOfMemoryError",
     "java/lang/Runnable",
+    "java/lang/Runtime",
     "java/lang/RuntimeException",
     "java/lang/SecurityException",
     "java/lang/String",
@@ -282,13 +283,18 @@ static bool library_class(const std::string& name) {
     "java/lang/System",
     "java/lang/Thread",
     "java/lang/Throwable",
+    "java/util/Calendar",
+    "java/util/Date",
     "java/util/Enumeration",
     "java/util/Random",
     "java/util/Vector",
     "javax/microedition/io/Connection",
     "javax/microedition/io/ConnectionNotFoundException",
     "javax/microedition/io/Connector",
+    "javax/microedition/io/ContentConnection",
     "javax/microedition/io/HttpConnection",
+    "javax/microedition/io/InputConnection",
+    "javax/microedition/io/OutputConnection",
     "javax/microedition/lcdui/AlertType",
     "javax/microedition/lcdui/Canvas",
     "javax/microedition/lcdui/Command",
@@ -833,6 +839,22 @@ int32_t j_java_util_Random::m_nextInt__I_I(int32_t bound) {
     return val;
 }
 
+// ======================================================================= Runtime, Calendar
+jobj j_java_lang_Runtime::m_getRuntime___LRuntime() {
+    static jobj rt = jrt::make<j_java_lang_Runtime>();
+    return rt;
+}
+jobj j_java_util_Calendar::m_getInstance___LCalendar() {
+    auto c = jrt::make<j_java_util_Calendar>();
+    static_cast<j_java_util_Calendar*>(c.get())->ms = jrt::current_time_millis();
+    return c;
+}
+jobj j_java_util_Calendar::m_getTime___LDate() {
+    auto d = jrt::make<j_java_util_Date>();
+    static_cast<j_java_util_Date*>(d.get())->ms = ms;
+    return d;
+}
+
 // ======================================================================= Vector
 int32_t j_java_util_Vector::m_contains__LObject_Z(jobj o) {
     for (auto& e : v) if (e.get() == o.get() || (o && e && o->m_equals__LObject_Z(e))) return 1;
@@ -925,6 +947,24 @@ int64_t j_java_io_DataInputStream::m_readLong___J() {
     uint64_t v = 0;
     for (int i = 0; i < 8; ++i) v = v << 8 | uint64_t(byte_or_eof());
     return int64_t(v);
+}
+int32_t j_java_io_DataInputStream::m_readUnsignedShort___I() {
+    int32_t a = byte_or_eof(), b = byte_or_eof();
+    return a << 8 | b;
+}
+void j_java_io_DataInputStream::m_readFully__AB_V(jobj b) {
+    auto* a = jrt::array<int8_t>(b);
+    for (int32_t n = 0; n < a->length();) {
+        int32_t got = m_read__ABII_I(b, n, a->length() - n);
+        if (got < 0) jrt::throw_new("java/io/EOFException", "");
+        n += got;
+    }
+}
+int32_t j_java_io_DataInputStream::m_read__AB_I(jobj b) { return m_read__ABII_I(b, 0, jrt::array<int8_t>(b)->length()); }
+int32_t j_java_io_DataInputStream::m_skipBytes__I_I(int32_t n) {
+    int32_t k = 0;
+    while (k < n && m_read___I() >= 0) ++k;
+    return k;
 }
 jobj j_java_io_DataInputStream::m_readUTF___LString() {
     int32_t len = byte_or_eof() << 8;

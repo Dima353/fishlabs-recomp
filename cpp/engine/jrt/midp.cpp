@@ -51,12 +51,17 @@ void apply_pack(m3d::TextureM& tex, const std::string& base) {
     if (!m3d::Graphics3D::hd_textures) { tex.restore(); return; }
     if (tex.replaced()) return;
     std::string path = jrt::host().save_dir() + "textures/" + base + ".png";
-    FILE* f = std::fopen(path.c_str(), "rb");
-    if (!f) return;
     std::vector<uint8_t> png;
-    uint8_t buf[65536];
-    for (size_t n; (n = std::fread(buf, 1, sizeof buf, f)) > 0;) png.insert(png.end(), buf, buf + n);
-    std::fclose(f);
+    if (FILE* f = std::fopen(path.c_str(), "rb")) {
+        uint8_t buf[65536];
+        for (size_t n; (n = std::fread(buf, 1, sizeof buf, f)) > 0;) png.insert(png.end(), buf, buf + n);
+        std::fclose(f);
+    } else {
+        // A pack the game builds in (GameInfo::resource_override, RallyMaster Pro's DiRT 3 HD
+        // textures); the player's own file above wins.
+        path = "port/textures/" + base + ".png";
+        if (!jrt::host().resource(path, png)) return;
+    }
     midp::ImagePtr img = midp::Image::createImage(png.data(), png.size());
     if (!img) { std::fprintf(stderr, "texture pack: cannot read %s\n", path.c_str()); return; }
     tex.replace(img->pixels().data(), img->getWidth(), img->getHeight());
@@ -378,6 +383,26 @@ void j_javax_microedition_lcdui_Image::m_getRGB__AIIIIIII_V(jobj out, int32_t of
     img->getRGB(a->data(), off, scan, x, y, w, h);
 }
 
+// MIDP: the corners are quarter ellipses aw x ah (at most the rectangle's size).
+void j_javax_microedition_lcdui_Graphics::m_fillRoundRect__IIIIII_V(int32_t x, int32_t y, int32_t w, int32_t h, int32_t aw, int32_t ah) {
+    if (w <= 0 || h <= 0) return;
+    aw = std::max<int32_t>(0, std::min(aw, w));  // int32_t is long on PSP / 3DS
+    ah = std::max<int32_t>(0, std::min(ah, h));
+    if (aw == 0 || ah == 0) { g.fillRect(x, y, w, h); return; }
+    const int rx = aw / 2, ry = ah / 2;
+    g.fillRect(x + rx, y, w - 2 * rx, h);
+    g.fillRect(x, y + ry, rx, h - 2 * ry);
+    g.fillRect(x + w - rx, y + ry, rx, h - 2 * ry);
+    g.fillArc(x, y, aw, ah, 90, 90);
+    g.fillArc(x + w - aw, y, aw, ah, 0, 90);
+    g.fillArc(x, y + h - ah, aw, ah, 180, 90);
+    g.fillArc(x + w - aw, y + h - ah, aw, ah, 270, 90);
+}
+// No system font in the port. RallyMaster Pro draws its texts with its own bitmap font and
+// drawString only for "RESUME" (gc, the screen after an interruption), which the port never shows.
+void j_javax_microedition_lcdui_Graphics::m_drawString__LStringIII_V(jobj s, int32_t, int32_t, int32_t) {
+    jrt::chk(s);
+}
 void j_javax_microedition_lcdui_Graphics::m_drawImage__LImageIII_V(jobj img, int32_t x, int32_t y, int32_t anchor) {
     g.drawImage(jrt::field<j_javax_microedition_lcdui_Image>(img)->img, x, y, anchor);
 }
@@ -799,6 +824,11 @@ jobj j_javax_microedition_media_Manager::m_createPlayer__LInputStreamLString_LPl
 }
 jobj j_javax_microedition_media_Manager::m_createPlayer__LString_LPlayer(jobj) { return jobj(new SilentPlayer()); }
 
+std::shared_ptr<const audio::Clip> jrt::media_clip(const std::vector<uint8_t>& data) {
+    if (!is_amr(data) && !is_wav(data)) return nullptr;
+    std::string error;
+    return decode_clip(data, error);
+}
 bool jrt::media_preload(const std::vector<uint8_t>& data) {
     if (!is_amr(data) && !is_wav(data)) return false;
     std::string error;

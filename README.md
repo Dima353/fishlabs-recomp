@@ -6,17 +6,17 @@
 
 ## Intro
 
-Native C++17 ports of three Fishlabs J2ME games, recompiled from the original bytecode: **Deep 3D Submarine Odyssey**, **Galaxy on Fire** and **Galaxy on Fire 2**. The game logic is translated from your own `.jar` into C++ when you build (`tools/j2cpp`), runs on the original tick and draws the Mascot Capsule (micro3D) scenes with OpenGL, sceGu or citro3d at the screen's resolution. The port reads every resource (models, textures, text, music) straight from the `.jar`, which is not included.
+Native C++17 ports of four Fishlabs J2ME games, recompiled from the original bytecode: **Deep 3D Submarine Odyssey**, **Galaxy on Fire**, **Galaxy on Fire 2** and **RallyMaster Pro**. The game logic is translated from your own `.jar` into C++ when you build (`tools/j2cpp`), runs on the original tick and draws the Mascot Capsule (micro3D) scenes with OpenGL, sceGu or citro3d at the screen's resolution. The port reads every resource (models, textures, text, music) straight from the `.jar`, which is not included.
 
 | Platform | Files | Guide |
 |--|--|--|
-| Windows x64 | `deep.exe`, `gof1.exe`, `gof2.exe` | [docs/build/windows.md](docs/build/windows.md) |
-| Linux x64 and Steam Deck | `deep-linux-x86_64`, `gof1-…`, `gof2-…` | [docs/build/linux.md](docs/build/linux.md) |
-| Nintendo Switch | `deep.nro`, `gof1.nro`, `gof2.nro` | [docs/build/switch.md](docs/build/switch.md) |
-| PlayStation Vita | `deep.vpk`, `gof1.vpk`, `gof2.vpk` | [docs/build/vita.md](docs/build/vita.md) |
-| PlayStation Portable | `PSP/GAME/DEEP/EBOOT.PBP`, `GOF1`, `GOF2` | [docs/build/psp.md](docs/build/psp.md) |
-| Nintendo 3DS | `deep.3dsx` / `deep.cia`, `gof1…`, `gof2…` | [docs/build/3ds.md](docs/build/3ds.md) |
-| PortMaster (ARM64 handhelds) | `deep-portmaster.zip`, `gof1-…`, `gof2-…` | [docs/build/portmaster.md](docs/build/portmaster.md) |
+| Windows x64 | `deep.exe`, `gof1.exe`, `gof2.exe`, `rally.exe` | [docs/build/windows.md](docs/build/windows.md) |
+| Linux x64 and Steam Deck | `deep-linux-x86_64`, `gof1-…`, `gof2-…`, `rally-…` | [docs/build/linux.md](docs/build/linux.md) |
+| Nintendo Switch | `deep.nro`, `gof1.nro`, `gof2.nro`, `rally.nro` | [docs/build/switch.md](docs/build/switch.md) |
+| PlayStation Vita | `deep.vpk`, `gof1.vpk`, `gof2.vpk`, `rally.vpk` | [docs/build/vita.md](docs/build/vita.md) |
+| PlayStation Portable | `PSP/GAME/DEEP/EBOOT.PBP`, `GOF1`, `GOF2`, `RALLY` | [docs/build/psp.md](docs/build/psp.md) |
+| Nintendo 3DS | `deep.3dsx` / `deep.cia`, `gof1…`, `gof2…`, `rally…` | [docs/build/3ds.md](docs/build/3ds.md) |
+| PortMaster (ARM64 handhelds) | `deep-portmaster.zip`, `gof1-…`, `gof2-…`, `rally-…` | [docs/build/portmaster.md](docs/build/portmaster.md) |
 
 ## Game files
 
@@ -27,6 +27,9 @@ The port needs **one English JAR per game**, the **Mascot Capsule (micro3D) edit
 | Deep 3D Submarine Odyssey | `deep` | `deep_submarine_odyssey.jar` | 1.0.3, `DeepMIDlet` |
 | Galaxy on Fire | `gof1` | `galaxy_on_fire_3d.jar` | 1.1.2, `GOFMIDlet` |
 | Galaxy on Fire 2 | `gof2` | `galaxy_on_fire_2.jar` | 1.0.3, `Main.GOF2MIDlet` |
+| RallyMaster Pro | `rally` | `rally_master_pro.jar` | 1.0.1, `Main.MainMIDlet` (the full 240x320 release, Russian) |
+| RallyMaster Pro, English text (optional, build time) | `rally` | `rally_master_pro_connected.jar` | 1.0.1, the 240x320 "Connected" release |
+| RallyMaster Pro, HD textures and Russian co-driver (optional, build time) | `rally` | `rally_dirt3_hd.jar` | the "DIRT 3 mobile" HD mod (evrih) |
 
 **Russian is built into the port.** No Russian J2ME edition was released officially: all Russian texts are fan translations and live in the source tree (`cpp/lang/`). Galaxy on Fire's is the fan translation of a later Symbian build, re-indexed to the J2ME text by `tools/make_gof1_ru.py`. Choose the language in the port settings; a Russian JAR is not needed.
 
@@ -40,6 +43,9 @@ Rename (or copy) the file to the name in the first table. The original names are
 | `galaxy_on_fire_3d.jar` | `galaxy_on_fire_3d_240x320.jar` | 520 904 | `1869a7516f40859dd2206bb2deca2d76` | 46 `.mbac` |
 | `galaxy_on_fire_3d.jar` | `galaxy_on_fire_128x160-127978.jar` (same classes) | 520 481 | `70eaa5db3e528d9043bd10fb73ac3c94` | 46 `.mbac` |
 | `galaxy_on_fire_2.jar` | `galaxyonfi_tiblixfc.jar` | 1 431 301 | `2aa3dc73a6b3ba5c1d308d6727fb5ead` | 221 `.mbac` |
+| `rally_master_pro.jar` | `Rally240x320.jar` | 1 184 624 | `bb67a49dcd81210a843862850f584da1` | 264 `.mbac` |
+| `rally_master_pro_connected.jar` | `rally_master_pro_240x320-113481.jar` (English text only) | 1 177 686 | `49c33c74ae89b866e9cecd6dfae996d0` | 264 `.mbac` |
+| `rally_dirt3_hd.jar` | `DiRT3_HD_240x320noks60.jar` (sounds and textures only) | 5 896 247 | `177925a33391e113cd28107fb355dbe0` | 232 `.aem` |
 
 The Russian fan builds were the source of the built-in Russian and are not needed. They are the same builds, so renamed they also run (with Russian as the JAR's own text): `Deep_3D.jar` (623 316 bytes, MD5 `e7a13697ba8da5737126022581c92348`), `Galaxy_on_Fire_2_v1_0_3.jar` (1 438 878 bytes, MD5 `efb85344ed721fd59a5ff6b1933d8726`).
 
@@ -50,6 +56,9 @@ These do **not** work (the port shows "JSR-184 (M3G) edition" and stops):
 | Galaxy on Fire | `galaxy_on_fire_3d_176x220.jar`, `galaxy_on_fire_208x208multiscreen.jar` (one file) | 303 380 | `0507d5654092ae2f03eabf70f55b7f57` | 1.2.9 | 26 `.m3g` |
 | Galaxy on Fire | `Galaxy_On_Fire_Multiscreen-424878-mobiles24.jar` | 333 879 | `1818b951f5808f861524aea768908d6c` | 1.2.9 | 26 `.m3g` |
 | Galaxy on Fire 2 | `Galaxy_On_Fire_2_240x320-485321-mobiles24.jar` (0.7 MB) | 706 839 | `437841e6b7335a37ab2c1aabc3f8207d` | 1.0.3 | 115 `.m3g` |
+| RallyMaster Pro | `fishlabs-rally-master-pro.jar` (Connected 176x208: other classes) | 1 159 144 | `883639c9492e5faeaa89326b4b6e2f0a` | 1.0.1 | 264 `.mbac` |
+| RallyMaster Pro | `Rally176x220.jar`, `Rally128x160.jar` (full 176 / 128: other classes) | 1 165 875 / 1 154 117 | `f0eb5caa187416e900d6025c4809a5e3` / `e99dcebba4e1cab8bc16896a23e51819` | 1.0.1 | 264 `.mbac` |
+| RallyMaster Pro | `Rally240x320nokia.jar`, `rally_master_pro_touch_hd.jar` (own `.aem` 3D) | 973 317 / 1 487 595 | `03239ae9202f5c9809b435f4378ff34f` / `fd160b310206db65dd5acc8976d7271a` | 1.0.1 | 232 `.aem` |
 
 A JAR not in the table is fine when its manifest names the same MIDlet class, its version matches and it holds `.mbac` files (not `.m3g`). `tools/find_jars.py` finds them by their manifest, whatever their names, and copies them under the right names:
 

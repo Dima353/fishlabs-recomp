@@ -581,12 +581,15 @@ int main(int argc, char** argv) {
     }
     if (!found) {
         auto file = [](const std::string& p) { return p.substr(p.find_last_of("/\\") + 1); };
-        if (!m3g.empty()) fatal_screen(app::msg(app::Msg::M3gJar, info.title, file(m3g)));
+        // What the game needs, after the reason (GameInfo::jar_hint_*).
+        const char* hint = app::system_language() == "ru" ? info.jar_hint_ru : info.jar_hint_en;
+        auto with_hint = [&](std::string m) { return hint ? m + " " + hint : m; };
+        if (!m3g.empty()) fatal_screen(with_hint(app::msg(app::Msg::M3gJar, info.title, file(m3g))));
         else if (!other.empty())
-            fatal_screen(app::msg(app::Msg::OtherBuild, file(other), info.build_version ? info.build_version : "?"));
+            fatal_screen(with_hint(app::msg(app::Msg::OtherBuild, file(other), info.build_version ? info.build_version : "?")));
         else if (!misnamed.empty()) fatal_screen(app::msg(app::Msg::RenameJar, file(misnamed), info.jar_name));
-        else fatal_screen(app::msg(app::Msg::NoJar, info.title, dir.empty() ? app::msg(app::Msg::ThisFolder) : dir,
-                                   info.jar_name ? info.jar_name : "*.jar"));
+        else fatal_screen(with_hint(app::msg(app::Msg::NoJar, info.title, dir.empty() ? app::msg(app::Msg::ThisFolder) : dir,
+                                             info.jar_name ? info.jar_name : "*.jar")));
         return 1;
     }
     // Port settings and the game's languages (its own text and the built-in Russian).
@@ -1238,10 +1241,11 @@ int main(int argc, char** argv) {
                 const double gf = std::max(1u, fl - flushes0);
                 auto take = [](Kind k) { const double ms = double(g_acc[k].us.exchange(0)) / 1000.0; g_acc[k].n = 0; return ms; };
                 const double r3d = take(Kind::Render3D), cov = take(Kind::Cover), slp = take(Kind::Sleep), hand = take(Kind::Handoff), swp = take(Kind::Swap);
-                char line[384];  // %zu is not in the Vita's printf
+                const double srt = take(Kind::Sort3D), emi = take(Kind::Emit3D);  // within 3d
+                char line[448];  // %zu is not in the Vita's printf
                 std::snprintf(line, sizeof line, "stats: screen %.1f fps, game %.1f fps, paint %.1f ms, present %.1f ms, swap %.1f ms, "
-                              "game frame: 3d %.1f ms (cover %.1f), sleep %.1f ms, handoff %.1f ms; %lu commands, %lu vertices\n",
-                              double(n) / s, gf / s, paint_sum / n, present_sum / n, swp / n, r3d / gf, cov / gf, slp / gf, hand / gf,
+                              "game frame: 3d %.1f ms (cover %.1f, sort %.1f, emit %.1f), sleep %.1f ms, handoff %.1f ms; %lu commands, %lu vertices\n",
+                              double(n) / s, gf / s, paint_sum / n, present_sum / n, swp / n, r3d / gf, cov / gf, srt / gf, emi / gf, slp / gf, hand / gf,
                               (unsigned long)(cmds_sum / n), (unsigned long)(verts_sum / n));
                 std::fputs(line, stdout);
                 std::fflush(stdout);

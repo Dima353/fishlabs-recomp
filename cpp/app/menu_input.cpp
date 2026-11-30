@@ -51,7 +51,10 @@ bool backs(const std::u16string& label) {
     static const char16_t* const words[] = {
         u"back", u"cancel", u"no", u"exit", u"quit", u"resume", u"close", u"return", u"abort",
         u"назад", u"отмена", u"отменить", u"нет", u"выход", u"выйти", u"закрыть", u"продолжить", u"вернуться",
-        u"прервать",
+        u"прервать", u"возобновить",
+        // Shortened to fit the bar (the port's Russian packs): DEEP's pause "Возобн." / "Продолж.".
+        // Unknown, the label went to no button and the pause could not be left.
+        u"возобн.", u"продолж.",
     };
     const std::u16string l = lower(label);
     for (const char16_t* w : words) if (l == w) return true;

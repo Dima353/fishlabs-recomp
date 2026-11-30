@@ -38,6 +38,7 @@ inline std::string fl_data_folder(const char* id) {
     if (s == "deep") return "Deep_j2me";
     if (s == "gof1") return "GoF1_j2me";
     if (s == "gof2") return "GoF2_j2me";
+    if (s == "rally") return "Rally_j2me";
 #endif
     return id;
 }

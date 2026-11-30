@@ -54,6 +54,9 @@ public:
 
     int add_midi(std::shared_ptr<const MidiSong> song);  // voice id (> 0)
     int add_clip(std::shared_ptr<const Clip> clip);
+    // Every voice playing `from` plays `to` from now on (a sound pack switched while the game
+    // runs: its players keep their voices); a voice past the new clip's end stops.
+    void replace_clip(const Clip* from, std::shared_ptr<const Clip> to);
     void remove(int id);
     void start(int id);                  // resumes at the current media time
     void stop(int id);                   // pauses, keeps the media time

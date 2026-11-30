@@ -1,0 +1,21 @@
+# Methods of RallyMaster Pro replaced by hand-written C++ (tools/j2cpp/gen.py --hooks, docs/J2CPP.md).
+# Analog steering (rally_controls.cpp, app/steer.hpp): a partly pushed stick / the mouse steers less.
+ae.b()V        # steer left: f = g`F (times a low speed factor), the wheels' angle grows to h`I
+ae.c()V        # steer right
+cm.c()V       # race update: the race is on screen for the stick; down by the stick alone brakes past half
+bp.f(III)V    # camera frustum: the side planes get the screen's half angle on a wide canvas (rally_widescreen.cpp)
+# Button hints (rally_hints.cpp).
+de.a(Ljava/lang/String;IIBI)V      # text: the soft key labels get their key caps, reported for Enter / the mouse
+cf.a(I)Ljava/lang/String;          # text table: Help -> Controls and tips name the bound inputs
+# The port's settings as rows of the game's Options menu, by theme (rally_options.cpp).
+ch.a(Lak;)V    # a page added: port rows on Graphics / Sound; Options gets Controls (with Vibration) and Screen
+fk.a()V        # "show page n": our pages built when first opened; a port row's action steps its option
+ae.n()V        # acceleration each step: only while the gas (up / 2) is held; the car coasts otherwise
+# The pipe mini-game with a cursor (rally_minigames.cpp).
+p.a()V        # a new puzzle: the cursor in the middle, shown
+p.a(IZ)V      # arrows move the cursor, fire turns the block under it; 1..9 as before
+p.b()V        # draws the puzzle: a fire screen, the confirm button sends fire
+# Language (rally_jrt.cpp): Russian (the JAR) or English (the pack from the Connected release).
+bg.<clinit>   # bg.v = 6: the chosen language's index before the texts load
+cm.b(I)V      # a race key: Start (the left soft key) pauses as the right one does
+ef.a()Z        # does a row's action slide the page out first? not the port's toggles (they step in place)

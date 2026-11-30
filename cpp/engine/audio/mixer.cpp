@@ -214,6 +214,16 @@ int Mixer::add_clip(std::shared_ptr<const Clip> clip) {
     voices_[id].clip = std::move(clip);
     return id;
 }
+void Mixer::replace_clip(const Clip* from, std::shared_ptr<const Clip> to) {
+    if (!from || !to) return;
+    std::lock_guard<std::mutex> lock(mutex_);
+    for (auto& kv : voices_) {
+        Voice& v = kv.second;
+        if (v.clip.get() != from) continue;
+        v.clip = to;
+        if (v.pos >= double(to->frames())) { v.pos = 0; v.playing = false; }
+    }
+}
 void Mixer::remove(int id) {
     std::lock_guard<std::mutex> lock(mutex_);
     auto it = voices_.find(id);

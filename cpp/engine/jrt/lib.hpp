@@ -151,6 +151,27 @@ struct j_java_lang_Math : j_java_lang_Object {
     static int32_t m_abs__I_I(int32_t v) { return v < 0 ? jrt::ineg(v) : v; }
     static int32_t m_max__II_I(int32_t a, int32_t b) { return a > b ? a : b; }
     static int32_t m_min__II_I(int32_t a, int32_t b) { return a < b ? a : b; }
+    static int64_t m_abs__J_J(int64_t v) { return v < 0 ? int64_t(0 - uint64_t(v)) : v; }
+    static int64_t m_max__JJ_J(int64_t a, int64_t b) { return a > b ? a : b; }
+    // Float: NaN wins, -0.0 is below 0.0 (java.lang.Math).
+    static float m_abs__F_F(float v) { return std::fabs(v); }
+    static float m_max__FF_F(float a, float b) {
+        if (a != a) return a;
+        if (a == 0.0f && b == 0.0f) return std::signbit(a) ? b : a;
+        return a >= b ? a : b;
+    }
+    static float m_min__FF_F(float a, float b) {
+        if (a != a) return a;
+        if (a == 0.0f && b == 0.0f) return std::signbit(a) ? a : b;
+        return a <= b ? a : b;
+    }
+};
+struct j_java_lang_Runtime : j_java_lang_Object {
+    JRT_CLASS("java/lang/Runtime")
+    static jobj m_getRuntime___LRuntime();
+    // Only printed by RallyMaster Pro's loader (ck): a phone-sized figure.
+    virtual int64_t m_freeMemory___J() { return 2 * 1024 * 1024; }
+    virtual int64_t m_totalMemory___J() { return 4 * 1024 * 1024; }
 };
 
 struct j_java_io_PrintStream;
@@ -195,6 +216,21 @@ struct j_java_util_Random : j_java_lang_Object {
     int32_t next(int bits);
     virtual int32_t m_nextInt___I() { return next(32); }
     virtual int32_t m_nextInt__I_I(int32_t bound);
+    void m_init__J_V(int64_t s) { m_setSeed__J_V(s); }
+    virtual float m_nextFloat___F() { return float(next(24)) / float(1 << 24); }
+};
+
+struct j_java_util_Date : j_java_lang_Object {
+    JRT_CLASS("java/util/Date")
+    int64_t ms = 0;
+    void m_init___V() { ms = jrt::current_time_millis(); }
+    virtual int64_t m_getTime___J() { return ms; }
+};
+struct j_java_util_Calendar : j_java_lang_Object {
+    JRT_CLASS("java/util/Calendar")
+    int64_t ms = 0;
+    static jobj m_getInstance___LCalendar();
+    virtual jobj m_getTime___LDate();
 };
 
 struct j_java_util_Enumeration : jrt::Interface {
@@ -219,6 +255,8 @@ struct j_java_util_Vector : j_java_lang_Object {
     virtual void m_insertElementAt__LObjectI_V(jobj o, int32_t i);
     virtual void m_removeAllElements___V() { v.clear(); }
     virtual void m_removeElementAt__I_V(int32_t i);
+    virtual int32_t m_capacity___I() { return int32_t(v.capacity() < 10 ? 10 : v.capacity()); }
+    virtual void m_trimToSize___V() { v.shrink_to_fit(); }
 };
 
 // ======================================================================= java.io
@@ -253,6 +291,12 @@ struct j_java_io_DataInputStream : j_java_io_InputStream {
     virtual int32_t m_readInt___I();
     virtual int64_t m_readLong___J();
     virtual jobj m_readUTF___LString();
+    virtual int32_t m_readUnsignedByte___I() { return byte_or_eof(); }
+    virtual int32_t m_readUnsignedShort___I();
+    virtual float m_readFloat___F() { return jrt::fbits(uint32_t(m_readInt___I())); }
+    virtual void m_readFully__AB_V(jobj b);
+    virtual int32_t m_read__AB_I(jobj b);
+    virtual int32_t m_skipBytes__I_I(int32_t n);
 };
 struct j_java_io_OutputStream : j_java_lang_Object {
     JRT_CLASS("java/io/OutputStream")
@@ -280,6 +324,7 @@ struct j_java_io_DataOutputStream : j_java_io_OutputStream {
     virtual void m_writeInt__I_V(int32_t v);
     virtual void m_writeLong__J_V(int64_t v);
     virtual void m_writeUTF__LString_V(jobj s);
+    virtual void m_writeFloat__F_V(float v) { m_writeInt__I_V(j_java_lang_Float::m_floatToIntBits__F_I(v)); }
 };
 struct j_java_io_PrintStream : j_java_lang_Object {
     JRT_CLASS("java/io/PrintStream")
@@ -360,6 +405,12 @@ struct j_javax_microedition_lcdui_Graphics : j_java_lang_Object {
     virtual void m_drawLine__IIII_V(int32_t a, int32_t b, int32_t c, int32_t d) { g.drawLine(a, b, c, d); }
     virtual void m_drawRect__IIII_V(int32_t x, int32_t y, int32_t w, int32_t h) { g.drawRect(x, y, w, h); }
     virtual void m_fillRect__IIII_V(int32_t x, int32_t y, int32_t w, int32_t h) { g.fillRect(x, y, w, h); }
+    virtual void m_fillRoundRect__IIIIII_V(int32_t x, int32_t y, int32_t w, int32_t h, int32_t aw, int32_t ah);
+    virtual void m_drawString__LStringIII_V(jobj s, int32_t x, int32_t y, int32_t anchor);
+    virtual int32_t m_getClipX___I() { return g.getClipX(); }
+    virtual int32_t m_getClipY___I() { return g.getClipY(); }
+    virtual int32_t m_getClipWidth___I() { return g.getClipWidth(); }
+    virtual int32_t m_getClipHeight___I() { return g.getClipHeight(); }
     virtual void m_fillTriangle__IIIIII_V(int32_t a, int32_t b, int32_t c, int32_t d, int32_t e, int32_t f) { g.fillTriangle(a, b, c, d, e, f); }
     virtual void m_drawRGB__AIIIIIIIZ_V(jobj rgb, int32_t off, int32_t scan, int32_t x, int32_t y, int32_t w, int32_t h, int32_t alpha);
     virtual void m_setClip__IIII_V(int32_t x, int32_t y, int32_t w, int32_t h) { g.setClip(x, y, w, h); }
@@ -530,6 +581,7 @@ struct j_javax_microedition_media_Manager : j_java_lang_Object {
     static jobj m_createPlayer__LInputStreamLString_LPlayer(jobj in, jobj type);
     static jobj m_createPlayer__LString_LPlayer(jobj locator);
 };
+namespace audio { struct Clip; }
 namespace jrt {
 // Delivers queued PlayerListener events (started, stopped, endOfMedia, closed, volumeChanged).
 // Call on the main thread with the jrt lock held; the audio thread only queues end-of-media.
@@ -537,11 +589,31 @@ void media_pump();
 // Decodes an AMR / WAV clip ahead of its first play (the player for the same bytes reuses it);
 // false for other content.
 bool media_preload(const std::vector<uint8_t>& data);
+// The decoded clip of AMR / WAV bytes (the players' shared one; decoded now if new); null on error.
+std::shared_ptr<const audio::Clip> media_clip(const std::vector<uint8_t>& data);
 }
 
 struct j_javax_microedition_io_Connection : jrt::Interface {
     static inline bool jinited = false;
     static void jclinit() {}
+    virtual void m_close___V() {}
+};
+// RallyMaster Pro's online scores call these through the interfaces HttpConnection extends. There
+// is no network (Connector.open throws ConnectionNotFoundException), so no object implements them.
+struct j_javax_microedition_io_InputConnection : j_javax_microedition_io_Connection {
+    static inline bool jinited = false;
+    static void jclinit() {}
+    virtual jobj m_openDataInputStream___LDataInputStream() = 0;
+};
+struct j_javax_microedition_io_OutputConnection : j_javax_microedition_io_Connection {
+    static inline bool jinited = false;
+    static void jclinit() {}
+    virtual jobj m_openOutputStream___LOutputStream() = 0;
+};
+struct j_javax_microedition_io_ContentConnection : j_javax_microedition_io_Connection {
+    static inline bool jinited = false;
+    static void jclinit() {}
+    virtual int64_t m_getLength___J() = 0;
 };
 struct j_javax_microedition_io_HttpConnection : j_javax_microedition_io_Connection {
     static inline bool jinited = false;

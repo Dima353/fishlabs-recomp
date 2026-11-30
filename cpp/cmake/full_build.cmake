@@ -6,7 +6,13 @@ set(FL_GUGS_URL
     "https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/97049183643d5fc5a9322a69c5b09efb667c6c3a/GeneralUser-GS.sf2")
 set(FL_GUGS_SHA256 "9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe")
 
+# fl_full_build_soundfont(<output .sf2.zlib> [<note list>]): the list defaults to the shared
+# dist/soundfont/used-notes.json; a game with its own (used-notes-<id>.json) gets its own subset.
 function(fl_full_build_soundfont output)
+    set(notes "${CMAKE_CURRENT_SOURCE_DIR}/dist/soundfont/used-notes.json")
+    if(ARGC GREATER 1)
+        set(notes "${ARGV1}")
+    endif()
     if(EXISTS "${output}")
         return()
     endif()
@@ -36,7 +42,7 @@ function(fl_full_build_soundfont output)
     get_filename_component(stem "${output}" NAME_WE)
     execute_process(
         COMMAND "${FL_HOST_PYTHON}" -I "${CMAKE_CURRENT_SOURCE_DIR}/../tools/build_soundfont.py"
-            --used "${CMAKE_CURRENT_SOURCE_DIR}/dist/soundfont/used-notes.json" --source "${source}"
+            --used "${notes}" --source "${source}"
             --ffmpeg "${FL_FFMPEG}" --output "${dir}/${stem}.sf2"
         RESULT_VARIABLE result)
     if(NOT result EQUAL 0 OR NOT EXISTS "${output}")
@@ -50,4 +56,11 @@ if(CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE)
     get_filename_component(CMAKE_CURRENT_SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
     fl_full_build_soundfont("${CMAKE_CURRENT_SOURCE_DIR}/assets/soundfont/fishlabs.sf2.zlib")
     message(STATUS "SoundFont subset: ${CMAKE_CURRENT_SOURCE_DIR}/assets/soundfont/fishlabs.sf2.zlib")
+    # The games with their own note list (used-notes-<id>.json): <id>.sf2.zlib.
+    file(GLOB lists "${CMAKE_CURRENT_SOURCE_DIR}/dist/soundfont/used-notes-*.json")
+    foreach(list ${lists})
+        string(REGEX REPLACE ".*/used-notes-(.*)\\.json$" "\\1" id "${list}")
+        fl_full_build_soundfont("${CMAKE_CURRENT_SOURCE_DIR}/assets/soundfont/${id}.sf2.zlib" "${list}")
+        message(STATUS "SoundFont subset: ${CMAKE_CURRENT_SOURCE_DIR}/assets/soundfont/${id}.sf2.zlib")
+    endforeach()
 endif()

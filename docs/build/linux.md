@@ -13,7 +13,7 @@ cd fishlabs-recomp
 ```
 
 ### Game files
-Build from the English JARs (built into the programs, so the games run without them; the README lists the checked files and their names). Put them in one folder, for example `~/jars`, named `deep_submarine_odyssey.jar`, `galaxy_on_fire_3d.jar` and `galaxy_on_fire_2.jar`; `python3 -I tools/find_jars.py <folder> --copy ~/jars` finds and renames them. A game whose JAR is missing is not built; without any JAR the build makes the engine preview (`deep`).
+Build from the English JARs (built into the programs, so the games run without them; the README lists the checked files and their names). Put them in one folder, for example `~/jars`, named `deep_submarine_odyssey.jar`, `galaxy_on_fire_3d.jar`, `galaxy_on_fire_2.jar` and `rally_master_pro.jar` (RallyMaster Pro's English text: also `rally_master_pro_connected.jar`; its HD textures and Russian co-driver: `rally_dirt3_hd.jar`); `python3 -I tools/find_jars.py <folder> --copy ~/jars` finds and renames them. A game whose JAR is missing is not built; without any JAR the build makes the engine preview (`deep`).
 
 ### Build
 ```bash
@@ -21,7 +21,7 @@ cd cpp
 cmake --preset linux -DFL_JARS_DIR=$HOME/jars -DFL_FULL_BUILD=ON
 cmake --build --preset linux
 ```
-The programs will be located at `build/linux/deep`, `gof1` and `gof2`. `ONLY=linux bash tools/build_all.sh out` does the same and copies them as `out/<game>-linux-x86_64`.
+The programs will be located at `build/linux/deep`, `gof1`, `gof2` and `rally`. `ONLY=linux bash tools/build_all.sh out` does the same and copies them as `out/<game>-linux-x86_64`.
 
 ### AppImage
 A single file per game that runs on any current distribution and the Steam Deck (built in an `ubuntu:22.04` container with Docker; SDL2 is bundled):

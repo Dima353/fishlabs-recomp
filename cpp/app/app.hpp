@@ -5,6 +5,7 @@
 #include "midp/graphics.hpp"
 
 #include <functional>
+#include <vector>
 #include <memory>
 #include <string>
 
@@ -76,6 +77,13 @@ struct GameInfo {
     // The file name of the game's JAR in the data folder ("deep_submarine_odyssey.jar"): the same
     // English JAR the port is built from. Null: the first JAR of the game in the folder.
     const char* jar_name = nullptr;
+    // A resource the game reads, from somewhere else than its JARs (a sound pack built in, chosen
+    // in the port menu): true with `out` filled, false to read it as usual. Null: none.
+    bool (*resource_override)(const std::string& name, std::vector<uint8_t>& out) = nullptr;
+    // Which JAR the game needs, added to the "no JAR" / "another build" messages (several
+    // releases of the game look alike): English and Russian. Null: nothing added.
+    const char* jar_hint_en = nullptr;
+    const char* jar_hint_ru = nullptr;
 };
 
 class Game {

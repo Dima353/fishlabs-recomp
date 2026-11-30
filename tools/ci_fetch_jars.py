@@ -6,8 +6,8 @@ Environment: FL_JARS_URL (a .zip with the JARs, any names, or one .jar), FL_JARS
 sent as "Authorization: Bearer"; for a private GitHub release asset use its API URL
 https://api.github.com/repos/<owner>/<repo>/releases/assets/<id> with a fine-grained token).
 The JARs found by tools/find_jars.py are copied to <folder> under the names the port looks for
-(deep_submarine_odyssey.jar, galaxy_on_fire_3d.jar, galaxy_on_fire_2.jar) and
-FL_JAR_DEEP / FL_JAR_GOF1 / FL_JAR_GOF2 are added to $GITHUB_ENV. The URL, the token and the files
+(deep_submarine_odyssey.jar, galaxy_on_fire_3d.jar, galaxy_on_fire_2.jar, rally_master_pro.jar, rally_master_pro_connected.jar, rally_dirt3_hd.jar) and
+FL_JAR_DEEP / FL_JAR_GOF1 / FL_JAR_GOF2 / FL_JAR_RALLY / FL_JAR_RALLY_EN / FL_JAR_RALLY_HD are added to $GITHUB_ENV. The URL, the token and the files
 never reach the log or the artifacts.
 """
 import io
@@ -19,7 +19,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-JAR_NAMES = {"deep": "deep_submarine_odyssey.jar", "gof1": "galaxy_on_fire_3d.jar", "gof2": "galaxy_on_fire_2.jar"}
+JAR_NAMES = {"deep": "deep_submarine_odyssey.jar", "gof1": "galaxy_on_fire_3d.jar", "gof2": "galaxy_on_fire_2.jar", "rally": "rally_master_pro.jar", "rally_en": "rally_master_pro_connected.jar", "rally_hd": "rally_dirt3_hd.jar"}
 
 
 def main():

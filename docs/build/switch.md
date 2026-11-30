@@ -18,7 +18,7 @@ cd fishlabs-recomp
 ```
 
 ### Game files
-Build from the English JARs (built into the programs, so the games run without them; the README lists the checked files and their names). Put them in one folder, for example `~/jars`, named `deep_submarine_odyssey.jar`, `galaxy_on_fire_3d.jar` and `galaxy_on_fire_2.jar`; `python3 -I tools/find_jars.py <folder> --copy ~/jars` finds and renames them. A game whose JAR is missing is not built; without any JAR the build makes the engine preview (`deep`).
+Build from the English JARs (built into the programs, so the games run without them; the README lists the checked files and their names). Put them in one folder, for example `~/jars`, named `deep_submarine_odyssey.jar`, `galaxy_on_fire_3d.jar`, `galaxy_on_fire_2.jar` and `rally_master_pro.jar` (RallyMaster Pro's English text: also `rally_master_pro_connected.jar`; its HD textures and Russian co-driver: `rally_dirt3_hd.jar`); `python3 -I tools/find_jars.py <folder> --copy ~/jars` finds and renames them. A game whose JAR is missing is not built; without any JAR the build makes the engine preview (`deep`).
 
 ### Build
 ```bash
@@ -26,11 +26,11 @@ cd cpp
 cmake --preset switch -DFL_JARS_DIR=$HOME/jars -DFL_FULL_BUILD=ON
 cmake --build --preset switch
 ```
-The programs will be located at `build/switch/deep.nro`, `gof1.nro` and `gof2.nro`. The NRO icon is drawn from the JAR's own icon (`tools/make_art.py`).
+The programs will be located at `build/switch/deep.nro`, `gof1.nro`, `gof2.nro` and `rally.nro`. The NRO icon is drawn from the JAR's own icon (`tools/make_art.py`).
 
 ### Install
 1. Copy the `.nro` anywhere under `sdmc:/switch/`.
-2. The JAR is built in. Saves go to `sdmc:/switch/deep/`, `sdmc:/switch/gof1/` or `sdmc:/switch/gof2/` (a JAR of the same build there replaces the built-in one); saves, `settings.cfg` and `log.txt` go there too.
+2. The JAR is built in. Saves go to `sdmc:/switch/deep/`, `sdmc:/switch/gof1/`, `sdmc:/switch/gof2/` or `sdmc:/switch/rally/` (a JAR of the same build there replaces the built-in one); saves, `settings.cfg` and `log.txt` go there too.
 3. Start it from the Homebrew Menu, preferably through a game (title override) for the full memory.
 
 ### Notes

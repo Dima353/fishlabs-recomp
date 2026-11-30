@@ -36,6 +36,11 @@ GAMES = {
         "logo": ["data/interface/logo.png"], "icon": ["data/interface/icon.png"],
         "back": ["data/interface/planet_0.png", "data/interface/sun_1.png"],
     },
+    # Rally: the logo without "Connected" (the game itself shows logo_con.png), the larger icon.
+    "rally": {
+        "top": (70, 110, 150), "bottom": (40, 30, 20), "stars": False, "bubbles": False,
+        "logo": ["data/interface/interface240/logo.png"], "icon": ["data/icon_46x46.png", "data/icon_26x26.png"], "back": [],
+    },
 }
 
 

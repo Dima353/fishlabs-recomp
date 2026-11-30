@@ -18,6 +18,8 @@ cmake -P cpp/cmake/full_build.cmake
 ```
 The file will be located at `cpp/assets/soundfont/fishlabs.sf2.zlib`.
 
+RallyMaster Pro has its own subset, `cpp/assets/soundfont/rally.sf2.zlib`, from `cpp/dist/soundfont/used-notes-rally.json`: its music uses 30 instruments the other games do not, which would make the shared subset four times larger. The same steps make both files.
+
 ### Notes
 - Without the subset the configure step prints "Embedded SoundFont: none" and MIDI needs an external SoundFont.
 - On Windows, Linux, Switch, Vita and PortMaster a full `GeneralUser-GS.sf2` or any `soundfont.sf2` next to the game replaces the built-in subset.
