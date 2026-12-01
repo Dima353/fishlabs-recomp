@@ -345,6 +345,7 @@ namespace {
 std::mutex& gil() { static std::mutex m; return m; }
 }
 void gil_lock() { gil().lock(); }
+bool gil_try_lock() { return gil().try_lock(); }
 void gil_unlock() { gil().unlock(); }
 
 // Monitors: their table is only touched with the global lock held, which guards it; a thread that

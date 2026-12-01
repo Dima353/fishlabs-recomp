@@ -1238,16 +1238,20 @@ int main(int argc, char** argv) {
                 // Per game frame: the game thread's micro3D (cover: the cover check within it),
                 // Thread.sleep and frame handover; per screen frame: the buffer swap (GPU wait).
                 using namespace deep::prof;
+                const unsigned taken = g_frames_taken.exchange(0);
                 const double gf = std::max(1u, fl - flushes0);
                 auto take = [](Kind k) { const double ms = double(g_acc[k].us.exchange(0)) / 1000.0; g_acc[k].n = 0; return ms; };
                 const double r3d = take(Kind::Render3D), cov = take(Kind::Cover), slp = take(Kind::Sleep), hand = take(Kind::Handoff), swp = take(Kind::Swap);
                 const double srt = take(Kind::Sort3D), emi = take(Kind::Emit3D);  // within 3d
                 const unsigned figs = g_figures.exchange(0), culled = g_figures_culled.exchange(0), posed = g_posed.exchange(0), queued = g_queued.exchange(0);
-                char line[560];  // %zu is not in the Vita's printf
-                std::snprintf(line, sizeof line, "stats: screen %.1f fps, game %.1f fps, paint %.1f ms, present %.1f ms, swap %.1f ms, "
-                              "game frame: 3d %.1f ms (cover %.1f, sort %.1f, emit %.1f), sleep %.1f ms, handoff %.1f ms; %lu commands, %lu vertices; "
+                const double work = take(Kind::FrameWork), publish_copy = take(Kind::PublishCopy);
+                const double screen_copy = take(Kind::ScreenCopy), pace_wait = take(Kind::PaceWait);
+                const double tick_gil = take(Kind::TickGil), paint_gil = take(Kind::PaintGil);
+                char line[700];  // %zu is not in the Vita's printf
+                std::snprintf(line, sizeof line, "stats: screen %.1f fps, game %.1f fps, new frames %.1f fps, paint %.1f ms, present %.1f ms, swap %.1f ms, "
+                              "screen copy %.2f ms, GIL wait tick %.2f ms / paint %.2f ms; game frame: work %.1f ms, publish copy %.2f ms, pace wait %.1f ms; 3d %.1f ms (cover %.1f, sort %.1f, emit %.1f), sleep %.1f ms, handoff %.1f ms; %lu commands, %lu vertices; "
                               "per game frame %.0f figures (+%.0f culled whole), %.0f vertices posed, %.0f triangles queued\n",
-                              double(n) / s, gf / s, paint_sum / n, present_sum / n, swp / n, r3d / gf, cov / gf, srt / gf, emi / gf, slp / gf, hand / gf,
+                              double(n) / s, gf / s, taken / s, paint_sum / n, present_sum / n, swp / n, screen_copy / n, tick_gil / n, paint_gil / n, work / gf, publish_copy / gf, pace_wait / gf, r3d / gf, cov / gf, srt / gf, emi / gf, slp / gf, hand / gf,
                               (unsigned long)(cmds_sum / n), (unsigned long)(verts_sum / n), figs / gf, culled / gf, posed / gf, queued / gf);
                 std::fputs(line, stdout);
                 std::fflush(stdout);

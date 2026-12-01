@@ -125,7 +125,10 @@ public:
 
     void tick(long long) override {
         if (paused_) return;
-        jrt::GilHold hold;
+        const double lock_start = deep::prof::now_ms();
+        jrt::GilHold hold(!nonblocking_display_);
+        deep::prof::add_ms(deep::prof::TickGil, deep::prof::now_ms() - lock_start);
+        if (!hold) return;
         try {
             jrt::media_pump();
             jobj cur = jrt::current_displayable();
@@ -145,11 +148,13 @@ public:
             if (have_frame_ && shown_.width == out->width && shown_.height == out->height) *out = shown_;
             return;
         }
-        jrt::GilHold hold;
+        const double lock_start = deep::prof::now_ms();
+        jrt::GilHold hold(!nonblocking_display_);
         const double t = now_ms();
+        deep::prof::add_ms(deep::prof::PaintGil, t - lock_start);
         // A new game frame on every k-th vsync; the ones between repeat it.
         bool take = false;
-        {
+        if (hold) {
             std::lock_guard<std::mutex> lock(pace_mutex_);
             if (produced_ != consumed_ && (frame_ms_ <= 0 || t + early_ms_ >= next_take_)) {
                 take = true;
@@ -160,9 +165,14 @@ public:
         if (take) {
             std::swap(shown_, front_);
             have_frame_ = true;
+            ++deep::prof::g_frames_taken;
             pace_cv_.notify_all();
         }
-        if (have_frame_) *out = shown_;
+        // shown_ belongs to the main thread. Its texture owners stay alive through the copy.
+        if (have_frame_ && (!nonblocking_display_ || (shown_.width == out->width && shown_.height == out->height))) {
+            deep::prof::Scope prof(deep::prof::ScreenCopy);
+            *out = shown_;
+        }
     }
 
     // The port menu: the game's threads stop at their next lock (sleeps release it), after the
@@ -214,31 +224,40 @@ public:
     int canvas_height() override { return canvas_h(); }
     // flushGraphics, on a game thread with the lock held.
     void present(const gfx::DisplayList& frame) override {
-        // The game's own work since the last frame was taken (not the wait for the screen).
-        deep::prof::report("game frame", deep::prof::now_ms() - work_start_,
+        // Work since the preceding handoff returned, excluding the previous frame wait.
+        const double work_ms = deep::prof::now_ms() - work_start_;
+        deep::prof::add_ms(deep::prof::FrameWork, work_ms);
+        deep::prof::report("game frame", work_ms,
                            {deep::prof::Resource, deep::prof::Image, deep::prof::Texture, deep::prof::Model,
                             deep::prof::Audio, deep::prof::Save});
         struct Restart { double& t; ~Restart() { t = deep::prof::now_ms(); } } restart{work_start_};
         menu_frame_done();
-        front_ = frame;
+        {
+            deep::prof::Scope prof(deep::prof::PublishCopy);
+            front_ = frame;
+        }
         std::unique_lock<std::mutex> lock(pace_mutex_);
         const uint64_t mine = ++produced_;
         lock.unlock();
         if (!late_releases_.empty()) deliver_late_releases(mine);
-        if (env_fps_ == 0) return;
-        jrt::GilRelease release;
-        lock.lock();
-        // The timeout keeps the game going (10 frames per second) when the front end stops
-        // drawing: a minimised window, a suspended console applet, the quit path.
-        pace_cv_.wait_for(lock, std::chrono::milliseconds(100), [&] { return consumed_ >= mine; });
-        // Drop pace_mutex_ before ~GilRelease re-takes the GIL: paint() takes the GIL first,
-        // then pace_mutex_, so holding it here while waiting for the GIL deadlocks.
-        lock.unlock();
+        if (env_fps_ != 0) wait_for_frame(mine);
     }
     void vibrate(int ms) override { rumble_request(ms); }
     void quit() override { quit_ = true; }
 
 private:
+    void wait_for_frame(uint64_t frame) {
+        jrt::GilRelease release;
+        std::unique_lock<std::mutex> lock(pace_mutex_);
+        // The timeout keeps the game going (10 frames per second) when the front end stops
+        // drawing: a minimised window, a suspended console applet, the quit path.
+        {
+            deep::prof::Scope prof(deep::prof::PaceWait);
+            pace_cv_.wait_for(lock, std::chrono::milliseconds(100), [&] { return consumed_ >= frame; });
+        }
+        // Drop pace_mutex_ before ~GilRelease re-takes the GIL: paint() takes the GIL first,
+        // then pace_mutex_, so holding it here while waiting for the GIL deadlocks.
+    }
     // The JAR's sound effects decoded before the game starts (jrt::media_preload): stored as they
     // are, or wrapped as the game's other resources (deep::unwrap_resource).
     static void preload_clips(const deep::Jar& jar) {
@@ -357,6 +376,8 @@ private:
     gfx::DisplayList shown_;  // the frame on screen
     bool have_frame_ = false;
     const int env_fps_ = env_fps();
+    // A busy Rally game thread must not delay the Vita display deadline.
+    const bool nonblocking_display_ = FL_VITA && std::strcmp(game_info().id, "rally") == 0;
     double frame_ms_;
     double early_ms_ = 4.0;
     std::mutex pace_mutex_;

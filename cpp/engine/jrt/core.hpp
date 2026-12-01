@@ -212,14 +212,21 @@ jobj new_instance(const char* name);     // no-argument constructor of a game cl
 // ------------------------------------------------------------------ threads
 // The global lock: held by whichever thread runs Java code.
 void gil_lock();
+bool gil_try_lock();
 void gil_unlock();
 struct GilRelease {  // releases the lock for a blocking call
     GilRelease() { gil_unlock(); }
     ~GilRelease() { gil_lock(); }
 };
 struct GilHold {
-    GilHold() { gil_lock(); }
-    ~GilHold() { gil_unlock(); }
+    explicit GilHold(bool wait = true) {
+        if (wait) gil_lock();
+        else locked_ = gil_try_lock();
+    }
+    ~GilHold() { if (locked_) gil_unlock(); }
+    explicit operator bool() const { return locked_; }
+private:
+    bool locked_ = true;
 };
 // Java monitors (synchronized methods and blocks; audit R04). The global lock lets one Java thread
 // run at a time, but Thread.sleep and the frame wait release it, so a second thread could enter a
